@@ -1,6 +1,7 @@
 package main;
 import javax.swing.*;
 
+import program.Dokter; 
 import program.Owner;
 import program.User;
 
@@ -13,16 +14,19 @@ public class Main extends JFrame {
     private final HalamanLogin halamanLogin;
     private final HalamanRegistrasi halamanRegistrasi;
     private final HalamanOwner halamanOwner;
+    private final HalamanDokter halamanDokter; 
 
     public Main() {
         super("Sistem Informasi Klinik Hewan");
         halamanLogin = new HalamanLogin(this);
         halamanRegistrasi = new HalamanRegistrasi(this);
         halamanOwner = new HalamanOwner(this);
+        halamanDokter = new HalamanDokter(this); 
 
         halaman.add(halamanLogin, "login");
         halaman.add(halamanRegistrasi, "registrasi");
         halaman.add(halamanOwner, "owner");
+        halaman.add(halamanDokter, "dokter"); 
         add(halaman);
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -35,11 +39,16 @@ public class Main extends JFrame {
         navigasi.show(halaman, nama);
     }
 
-    /** Dipanggil setelah login berhasil. */
     void masuk(Owner owner) {
         this.user = owner;
         halamanOwner.setOwner(owner);
         bukaHalaman("owner");
+    }
+
+    void masukDokter(Dokter dokter) {
+        this.user = dokter;
+        halamanDokter.setDokter(dokter);
+        bukaHalaman("dokter");
     }
 
     void keluar() {

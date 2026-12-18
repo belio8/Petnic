@@ -2,6 +2,7 @@ package main;
 import javax.swing.*;
 
 import dao.UserDAO;
+import program.Dokter;
 import program.Owner;
 import program.User;
 
@@ -59,8 +60,15 @@ public class HalamanLogin extends JPanel {
             if (user instanceof Owner) {
                 bersihkan();
                 frame.masuk((Owner) user);
+                return;
+            }
+            // bukan owner, coba sebagai dokter
+            Dokter dokter = new UserDAO().loginDokter(username, password);
+            if (dokter != null) {
+                bersihkan();
+                frame.masukDokter(dokter);
             } else {
-                FormUtil.peringatan(this, "Username atau password salah, atau akun ini bukan akun Owner.");
+                FormUtil.peringatan(this, "Username atau password salah.");
             }
         } catch (SQLException e) {
             FormUtil.kesalahan(this, "Tidak dapat terhubung ke database.", e);

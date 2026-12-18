@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 import program.DatabaseHelper;
+import program.Dokter; // TAMBAHAN DOKTER
 import program.Owner;
 import program.User;
 
@@ -14,7 +15,6 @@ import program.User;
 public class UserDAO implements CrudDAO<User>{
     private static final int ERR_DUPLIKAT = 1062;
 
-    /** Mengembalikan Owner bila username dan password cocok, selain itu null. Peran lain belum ditangani. */
     public User login(String username, String password) throws SQLException {
         String sql = "SELECT u.id_user, u.username, u.password, u.nama, u.no_telepon, o.alamat "
                    + "FROM users u JOIN owner o ON o.id_user = u.id_user "
@@ -32,6 +32,22 @@ public class UserDAO implements CrudDAO<User>{
         }
     }
 
+    public Dokter loginDokter(String username, String password) throws SQLException {
+        String sql = "SELECT u.id_user, u.username, u.password, u.nama, u.no_telepon "
+                   + "FROM users u JOIN dokter d ON d.id_user = u.id_user "
+                   + "WHERE u.username = ? AND u.password = ? AND u.role = 'DOKTER'";
+        try (Connection con = DatabaseHelper.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, username);
+            ps.setString(2, PasswordUtil.hash(password));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                return new Dokter(rs.getInt("id_user"), rs.getString("username"),
+                        rs.getString("password"), rs.getString("nama"), rs.getString("no_telepon"));
+            }
+        }
+    }
+
     public boolean usernameTerpakai(String username) throws SQLException {
         String sql = "SELECT 1 FROM users WHERE username = ?";
         try (Connection con = DatabaseHelper.getConnection();
@@ -43,7 +59,6 @@ public class UserDAO implements CrudDAO<User>{
         }
     }
 
-    /** Menyimpan users + owner dalam satu transaksi. false = username sudah dipakai. */
     public boolean registrasi(Owner owner) throws SQLException {
         String sqlUser = "INSERT INTO users (username, password, nama, no_telepon, role) "
                        + "VALUES (?, ?, ?, ?, 'OWNER')";
