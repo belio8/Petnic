@@ -1,11 +1,13 @@
 package main;
 import javax.swing.*;
 
-import program.Dokter; 
+import program.Admin;
+import program.Dokter;
 import program.Owner;
 import program.User;
 
 import java.awt.*;
+
 public class Main extends JFrame {
     private final CardLayout navigasi = new CardLayout();
     private final JPanel halaman = new JPanel(navigasi);
@@ -14,23 +16,26 @@ public class Main extends JFrame {
     private final HalamanLogin halamanLogin;
     private final HalamanRegistrasi halamanRegistrasi;
     private final HalamanOwner halamanOwner;
-    private final HalamanDokter halamanDokter; 
+    private final HalamanDokter halamanDokter;
+    private final HalamanAdmin halamanAdmin;
 
     public Main() {
         super("Sistem Informasi Klinik Hewan");
         halamanLogin = new HalamanLogin(this);
         halamanRegistrasi = new HalamanRegistrasi(this);
         halamanOwner = new HalamanOwner(this);
-        halamanDokter = new HalamanDokter(this); 
+        halamanDokter = new HalamanDokter(this);
+        halamanAdmin = new HalamanAdmin(this);
 
         halaman.add(halamanLogin, "login");
         halaman.add(halamanRegistrasi, "registrasi");
         halaman.add(halamanOwner, "owner");
-        halaman.add(halamanDokter, "dokter"); 
+        halaman.add(halamanDokter, "dokter");
+        halaman.add(halamanAdmin, "admin");
         add(halaman);
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(780, 760);
+        setSize(900, 760);
         setLocationRelativeTo(null);
         bukaHalaman("login");
     }
@@ -49,6 +54,12 @@ public class Main extends JFrame {
         this.user = dokter;
         halamanDokter.setDokter(dokter);
         bukaHalaman("dokter");
+    }
+
+    void masukAdmin(Admin admin) {
+        this.user = admin;
+        halamanAdmin.setAdmin(admin);
+        bukaHalaman("admin");
     }
 
     void keluar() {

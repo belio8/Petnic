@@ -2,12 +2,14 @@ package main;
 import javax.swing.*;
 
 import dao.UserDAO;
+import program.Admin;
 import program.Dokter;
 import program.Owner;
 import program.User;
 
 import java.awt.*;
 import java.sql.SQLException;
+
 public class HalamanLogin extends JPanel {
     private final Main frame;
     private final JTextField txtUsername = new JTextField(20);
@@ -56,17 +58,23 @@ public class HalamanLogin extends JPanel {
             return;
         }
         try {
-            User user = new UserDAO().login(username, password);
+            UserDAO dao = new UserDAO();
+            User user = dao.login(username, password);
             if (user instanceof Owner) {
                 bersihkan();
                 frame.masuk((Owner) user);
                 return;
             }
-            // bukan owner, coba sebagai dokter
-            Dokter dokter = new UserDAO().loginDokter(username, password);
+            Dokter dokter = dao.loginDokter(username, password);
             if (dokter != null) {
                 bersihkan();
                 frame.masukDokter(dokter);
+                return;
+            }
+            Admin admin = dao.loginAdmin(username, password);
+            if (admin != null) {
+                bersihkan();
+                frame.masukAdmin(admin);
             } else {
                 FormUtil.peringatan(this, "Username atau password salah.");
             }
