@@ -56,6 +56,9 @@ public class HalamanOwner extends JPanel {
     private final JButton btnDaftar = new JButton("Daftarkan Pemeriksaan");
     private final JButton btnKeluar = new JButton("Keluar");
 
+    private final JTabbedPane tabs = new JTabbedPane();
+    private final PanelPembayaran panelPembayaran = new PanelPembayaran();
+
     public HalamanOwner(Main frame) {
         this.frame = frame;
         setLayout(new BorderLayout());
@@ -79,13 +82,23 @@ public class HalamanOwner extends JPanel {
         JScrollPane scroll = new JScrollPane(isi);
         scroll.setBorder(null);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
-        add(scroll, BorderLayout.CENTER);
 
-        // tombol bawah
+        // tombol bawah (hanya untuk tab Daftar Pemeriksaan)
         JPanel bawah = new JPanel();
         bawah.setBorder(BorderFactory.createEmptyBorder(6, 0, 12, 0));
         bawah.add(btnDaftar);
-        add(bawah, BorderLayout.SOUTH);
+
+        JPanel tabDaftar = new JPanel(new BorderLayout());
+        tabDaftar.add(scroll, BorderLayout.CENTER);
+        tabDaftar.add(bawah, BorderLayout.SOUTH);
+
+        // tab: Daftar Pemeriksaan | Pembayaran
+        tabs.addTab("Daftar Pemeriksaan", tabDaftar);
+        tabs.addTab("Pembayaran", panelPembayaran);
+        tabs.addChangeListener(e -> {
+            if (tabs.getSelectedComponent() == panelPembayaran) panelPembayaran.muat(); // selalu data terbaru
+        });
+        add(tabs, BorderLayout.CENTER);
 
         btnKeluar.addActionListener(e -> frame.keluar());
         btnDaftar.addActionListener(e -> daftarPemeriksaan());
@@ -177,6 +190,8 @@ public class HalamanOwner extends JPanel {
     void setOwner(Owner o) {
         this.owner = o;
         lblSapaan.setText("Halo, " + o.getNama());
+        tabs.setSelectedIndex(0);
+        panelPembayaran.setOwner(o);
         bersihkanForm();
         muatHewan();
         muatPerawatan();

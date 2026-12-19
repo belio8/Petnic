@@ -33,7 +33,7 @@ public class Owner extends User {
         pem.setBeratBadan(berat);
         pem.setKeluhanLain(keluhanLain);
         pem.setTanggal(new Date());
-        pem.ubahStatus(StatusKunjungan.TERDAFTAR);
+        pem.ubahStatus(StatusKunjungan.MENUNGGU);
         return pem;
     }
 

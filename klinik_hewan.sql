@@ -251,11 +251,11 @@ GROUP BY tanggal_bayar;
 -- ---------------------------------------------------------------------
 -- 8. DATA AWAL (contoh, hapus bila tidak diperlukan)
 -- ---------------------------------------------------------------------
--- Password contoh masih teks biasa; ganti dengan hash sesuai kode aplikasi.
+-- Password di-hash SHA-256 (SHA2(...,256)), sama dengan PasswordUtil.hash()
 INSERT INTO users (username, password, nama, no_telepon, role) VALUES
-  ('admin',  'admin123',  'Administrator', '081200000001', 'ADMIN'),
-  ('dokter1','dokter123', 'drh. Contoh',   '081200000002', 'DOKTER'),
-  ('owner1', 'owner123',  'Owner Contoh',  '081200000003', 'OWNER');
+  ('admin',  SHA2('admin123', 256),  'Administrator', '081200000001', 'ADMIN'),
+  ('dokter1',SHA2('dokter123', 256), 'drh. Contoh',   '081200000002', 'DOKTER'),
+  ('owner1', SHA2('owner123', 256),  'Owner Contoh',  '081200000003', 'OWNER');
 
 INSERT INTO admin  (id_user) SELECT id_user FROM users WHERE username = 'admin';
 INSERT INTO dokter (id_user) SELECT id_user FROM users WHERE username = 'dokter1';

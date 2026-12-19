@@ -1,7 +1,6 @@
 package dao;
 import java.sql.*;
 
-import program.DatabaseHelper;
 import program.Gejala;
 import program.Hewan;
 import program.Pemeriksaan;

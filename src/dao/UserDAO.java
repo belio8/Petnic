@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import program.Admin;
-import program.DatabaseHelper;
 import program.Dokter;
 import program.Owner;
 import program.User;

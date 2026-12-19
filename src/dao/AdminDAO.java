@@ -4,8 +4,6 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import program.DatabaseHelper;
-
 public class AdminDAO {
 
     public List<Object[]> ambilDaftarPemeriksaan() throws SQLException {

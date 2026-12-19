@@ -4,7 +4,6 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import program.DatabaseHelper;
 import program.Obat;
 
 public class ObatDAO implements CrudDAO<Obat> {

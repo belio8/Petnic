@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import program.Canine;
-import program.DatabaseHelper;
 import program.ExoticPet;
 import program.Feline;
 import program.Hewan;

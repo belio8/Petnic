@@ -4,7 +4,6 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import program.DatabaseHelper;
 import program.Perawatan;
 
 public class PerawatanDAO implements CrudDAO<Perawatan> {

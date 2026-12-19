@@ -7,7 +7,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-import program.DatabaseHelper;
 import program.Gejala;
 import program.Obat;
 import program.PasienAntrean;
