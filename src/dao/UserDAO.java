@@ -4,236 +4,188 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-import program.Admin;
-import program.Dokter;
-import program.Owner;
-import program.User;
+import model.Admin;
+import model.Dokter;
+import model.Owner;
+import model.User;
 
+/**
+ * DAO untuk akun pengguna. Data user dipecah di database:
+ * tabel users (data umum) + tabel owner / dokter / admin (data khusus per role).
+ * Jadi menyimpan satu user berarti mengisi DUA tabel; keduanya harus berhasil bersama (transaksi).
+ */
 public class UserDAO implements CrudDAO<User> {
-    private static final int ERR_DUPLIKAT = 1062;
 
+    // Bagian awal SQL yang dipakai berulang. LEFT JOIN owner dipakai untuk mengambil alamat.
+    private static final String SELECT_USER =
+            "SELECT u.id_user, u.username, u.password, u.nama, u.no_telepon, u.role, o.alamat "
+          + "FROM users u LEFT JOIN owner o ON o.id_user = u.id_user ";
+
+    /** Login: mengembalikan User (Owner/Dokter/Admin sesuai role), atau null kalau salah. */
     public User login(String username, String password) throws SQLException {
-        String sql = "SELECT u.id_user, u.username, u.password, u.nama, u.no_telepon, o.alamat "
-                   + "FROM users u JOIN owner o ON o.id_user = u.id_user "
-                   + "WHERE u.username = ? AND u.password = ? AND u.role = 'OWNER'";
+        String sql = SELECT_USER + "WHERE u.username = ? AND u.password = ?";
         try (Connection con = DatabaseHelper.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, username);
-            ps.setString(2, PasswordUtil.hash(password));
+            ps.setString(2, PasswordUtil.hash(password));   // yang dibandingkan adalah hash-nya
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                return new Owner(rs.getInt("id_user"), rs.getString("username"),
-                        rs.getString("password"), rs.getString("nama"),
-                        rs.getString("no_telepon"), rs.getString("alamat"));
+                return rs.next() ? buatUser(rs) : null;
             }
         }
     }
 
-    public Dokter loginDokter(String username, String password) throws SQLException {
-        String sql = "SELECT u.id_user, u.username, u.password, u.nama, u.no_telepon "
-                   + "FROM users u JOIN dokter d ON d.id_user = u.id_user "
-                   + "WHERE u.username = ? AND u.password = ? AND u.role = 'DOKTER'";
-        try (Connection con = DatabaseHelper.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, username);
-            ps.setString(2, PasswordUtil.hash(password));
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                return new Dokter(rs.getInt("id_user"), rs.getString("username"),
-                        rs.getString("password"), rs.getString("nama"), rs.getString("no_telepon"));
-            }
-        }
-    }
-
-    public Admin loginAdmin(String username, String password) throws SQLException {
-        String sql = "SELECT u.id_user, u.username, u.password, u.nama, u.no_telepon "
-                   + "FROM users u JOIN admin a ON a.id_user = u.id_user "
-                   + "WHERE u.username = ? AND u.password = ? AND u.role = 'ADMIN'";
-        try (Connection con = DatabaseHelper.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, username);
-            ps.setString(2, PasswordUtil.hash(password));
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                return new Admin(rs.getInt("id_user"), rs.getString("username"),
-                        rs.getString("password"), rs.getString("nama"), rs.getString("no_telepon"));
-            }
-        }
-    }
-
-    public boolean usernameTerpakai(String username) throws SQLException {
-        String sql = "SELECT 1 FROM users WHERE username = ?";
-        try (Connection con = DatabaseHelper.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, username);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
-        }
-    }
-
+    /** Registrasi owner baru. false = username sudah dipakai. */
     public boolean registrasi(Owner owner) throws SQLException {
-        String sqlUser = "INSERT INTO users (username, password, nama, no_telepon, role) "
-                       + "VALUES (?, ?, ?, ?, 'OWNER')";
-        String sqlOwner = "INSERT INTO owner (id_user, alamat) VALUES (?, ?)";
-        try (Connection con = DatabaseHelper.getConnection()) {
-            con.setAutoCommit(false);
-            try {
-                int id;
-                try (PreparedStatement ps = con.prepareStatement(sqlUser, Statement.RETURN_GENERATED_KEYS)) {
-                    ps.setString(1, owner.getUsername());
-                    ps.setString(2, PasswordUtil.hash(owner.getPassword()));
-                    ps.setString(3, owner.getNama());
-                    ps.setString(4, owner.getNoTelepon());
-                    ps.executeUpdate();
-                    try (ResultSet rs = ps.getGeneratedKeys()) {
-                        if (!rs.next()) throw new SQLException("ID user tidak terbentuk");
-                        id = rs.getInt(1);
-                    }
-                }
-                try (PreparedStatement ps = con.prepareStatement(sqlOwner)) {
-                    ps.setInt(1, id);
-                    ps.setString(2, owner.getAlamat());
-                    ps.executeUpdate();
-                }
-                con.commit();
-                owner.setIdUser(id);
-                return true;
-            } catch (SQLException e) {
-                con.rollback();
-                if (e.getErrorCode() == ERR_DUPLIKAT) return false;
-                throw e;
-            }
+        try {
+            return simpan(owner);
+        } catch (SQLIntegrityConstraintViolationException e) {
+            return false;                                   // username UNIQUE bentrok
         }
     }
 
     @Override
-    public List<User> ambilSemua() throws SQLException {
-        String sql = "SELECT u.id_user, u.username, u.password, u.nama, u.no_telepon, u.role, o.alamat "
-                   + "FROM users u LEFT JOIN owner o ON o.id_user = u.id_user "
-                   + "ORDER BY u.role, u.nama";
-        List<User> hasil = new ArrayList<>();
-        try (Connection con = DatabaseHelper.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
-            while (rs.next()) {
-                String role = rs.getString("role");
-                int id = rs.getInt("id_user");
-                String username = rs.getString("username");
-                String password = rs.getString("password");
-                String nama = rs.getString("nama");
-                String telp = rs.getString("no_telepon");
-                if ("ADMIN".equals(role)) {
-                    hasil.add(new Admin(id, username, password, nama, telp));
-                } else if ("DOKTER".equals(role)) {
-                    hasil.add(new Dokter(id, username, password, nama, telp));
+    public boolean simpan(User u) throws SQLException {
+        try (Connection con = DatabaseHelper.getConnection()) {
+            con.setAutoCommit(false);                       // mulai transaksi
+            try {
+                // 1. tabel users
+                String sql = "INSERT INTO users (username, password, nama, no_telepon, role) VALUES (?, ?, ?, ?, ?)";
+                try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setString(1, u.getUsername());
+                    ps.setString(2, u.getPassword());
+                    ps.setString(3, u.getNama());
+                    ps.setString(4, u.getNoTelepon());
+                    ps.setString(5, u.getRole());
+                    ps.executeUpdate();
+                    try (ResultSet rs = ps.getGeneratedKeys()) {
+                        rs.next();
+                        u.setIdUser(rs.getInt(1));          // id yang dibuat database
+                    }
+                }
+                // 2. tabel khusus role
+                if (u instanceof Owner) {
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "INSERT INTO owner (id_user, alamat) VALUES (?, ?)")) {
+                        ps.setInt(1, u.getIdUser());
+                        ps.setString(2, ((Owner) u).getAlamat());
+                        ps.executeUpdate();
+                    }
                 } else {
-                    hasil.add(new Owner(id, username, password, nama, telp, rs.getString("alamat")));
-                }
-            }
-        }
-        return hasil;
-    }
-
-    public boolean tambahUser(String username, String password, String nama,
-                              String noTelepon, String role, String alamat) throws SQLException {
-        String sqlUser = "INSERT INTO users (username, password, nama, no_telepon, role) VALUES (?, ?, ?, ?, ?)";
-        try (Connection con = DatabaseHelper.getConnection()) {
-            con.setAutoCommit(false);
-            try {
-                int id;
-                try (PreparedStatement ps = con.prepareStatement(sqlUser, Statement.RETURN_GENERATED_KEYS)) {
-                    ps.setString(1, username);
-                    ps.setString(2, PasswordUtil.hash(password));
-                    ps.setString(3, nama);
-                    ps.setString(4, noTelepon);
-                    ps.setString(5, role);
-                    ps.executeUpdate();
-                    try (ResultSet rs = ps.getGeneratedKeys()) {
-                        if (!rs.next()) throw new SQLException("ID user tidak terbentuk");
-                        id = rs.getInt(1);
-                    }
-                }
-                if ("OWNER".equals(role)) {
-                    try (PreparedStatement ps = con.prepareStatement("INSERT INTO owner (id_user, alamat) VALUES (?, ?)")) {
-                        ps.setInt(1, id);
-                        ps.setString(2, alamat);
-                        ps.executeUpdate();
-                    }
-                } else if ("DOKTER".equals(role)) {
-                    try (PreparedStatement ps = con.prepareStatement("INSERT INTO dokter (id_user) VALUES (?)")) {
-                        ps.setInt(1, id);
-                        ps.executeUpdate();
-                    }
-                } else if ("ADMIN".equals(role)) {
-                    try (PreparedStatement ps = con.prepareStatement("INSERT INTO admin (id_user) VALUES (?)")) {
-                        ps.setInt(1, id);
+                    String tabel = (u instanceof Dokter) ? "dokter" : "admin";
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "INSERT INTO " + tabel + " (id_user) VALUES (?)")) {
+                        ps.setInt(1, u.getIdUser());
                         ps.executeUpdate();
                     }
                 }
-                con.commit();
+                con.commit();                               // semua berhasil -> simpan permanen
                 return true;
             } catch (SQLException e) {
-                con.rollback();
-                if (e.getErrorCode() == ERR_DUPLIKAT) return false;
+                con.rollback();                             // ada yang gagal -> batalkan semua
                 throw e;
             }
         }
     }
 
-    public boolean ubahUser(int idUser, String username, String passwordBaru,
-                            String nama, String noTelepon, String role, String alamat) throws SQLException {
-        boolean gantiPass = passwordBaru != null && !passwordBaru.trim().isEmpty();
-        String sqlUser = gantiPass
-                ? "UPDATE users SET username = ?, password = ?, nama = ?, no_telepon = ? WHERE id_user = ?"
-                : "UPDATE users SET username = ?, nama = ?, no_telepon = ? WHERE id_user = ?";
-        try (Connection con = DatabaseHelper.getConnection()) {
-            con.setAutoCommit(false);
-            try {
-                try (PreparedStatement ps = con.prepareStatement(sqlUser)) {
-                    int idx = 1;
-                    ps.setString(idx++, username);
-                    if (gantiPass) ps.setString(idx++, PasswordUtil.hash(passwordBaru));
-                    ps.setString(idx++, nama);
-                    ps.setString(idx++, noTelepon);
-                    ps.setInt(idx, idUser);
-                    ps.executeUpdate();
-                }
-                if ("OWNER".equals(role)) {
-                    try (PreparedStatement ps = con.prepareStatement("UPDATE owner SET alamat = ? WHERE id_user = ?")) {
-                        ps.setString(1, alamat);
-                        ps.setInt(2, idUser);
-                        ps.executeUpdate();
-                    }
-                }
-                con.commit();
-                return true;
-            } catch (SQLException e) {
-                con.rollback();
-                if (e.getErrorCode() == ERR_DUPLIKAT) return false;
-                throw e;
-            }
-        }
-    }
-
+    /** Mengubah data user. Kalau password kosong, password lama tidak diubah. */
     @Override
-    public boolean hapus(int idUser) throws SQLException {
-        String sql = "DELETE FROM users WHERE id_user = ?";
+    public boolean ubah(User u) throws SQLException {
+        boolean gantiPassword = u.getPassword() != null && !u.getPassword().isEmpty();
+        try (Connection con = DatabaseHelper.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                String sql = "UPDATE users SET username = ?, nama = ?, no_telepon = ?"
+                           + (gantiPassword ? ", password = ?" : "") + " WHERE id_user = ?";
+                try (PreparedStatement ps = con.prepareStatement(sql)) {
+                    int i = 1;
+                    ps.setString(i++, u.getUsername());
+                    ps.setString(i++, u.getNama());
+                    ps.setString(i++, u.getNoTelepon());
+                    if (gantiPassword) ps.setString(i++, u.getPassword());
+                    ps.setInt(i, u.getIdUser());
+                    ps.executeUpdate();
+                }
+                if (u instanceof Owner) {
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "UPDATE owner SET alamat = ? WHERE id_user = ?")) {
+                        ps.setString(1, ((Owner) u).getAlamat());
+                        ps.setInt(2, u.getIdUser());
+                        ps.executeUpdate();
+                    }
+                }
+                con.commit();
+                return true;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /** Menghapus user. Baris di tabel owner/dokter/admin ikut terhapus otomatis (ON DELETE CASCADE). */
+    @Override
+    public boolean hapus(int id) throws SQLException {
         try (Connection con = DatabaseHelper.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, idUser);
+             PreparedStatement ps = con.prepareStatement("DELETE FROM users WHERE id_user = ?")) {
+            ps.setInt(1, id);
             return ps.executeUpdate() > 0;
         }
     }
 
     @Override
-    public boolean simpan(User data) throws SQLException {
-        if (data instanceof Owner) return registrasi((Owner) data);
-        return tambahUser(data.getUsername(), data.getPassword(), data.getNama(),
-                data.getNoTelepon(), data.getRole(), null);
+    public List<User> ambilSemua() throws SQLException {
+        List<User> hasil = new ArrayList<>();
+        for (User u : ambilByRole("OWNER")) hasil.add(u);
+        for (User u : ambilByRole("DOKTER")) hasil.add(u);
+        for (User u : ambilByRole("ADMIN")) hasil.add(u);
+        return hasil;
+    }
+
+    public List<Owner> ambilOwner() throws SQLException {
+        List<Owner> hasil = new ArrayList<>();
+        for (User u : ambilByRole("OWNER")) hasil.add((Owner) u);
+        return hasil;
+    }
+
+    public List<Dokter> ambilDokter() throws SQLException {
+        List<Dokter> hasil = new ArrayList<>();
+        for (User u : ambilByRole("DOKTER")) hasil.add((Dokter) u);
+        return hasil;
+    }
+
+    private List<User> ambilByRole(String role) throws SQLException {
+        String sql = SELECT_USER + "WHERE u.role = ? ORDER BY u.nama";
+        List<User> hasil = new ArrayList<>();
+        try (Connection con = DatabaseHelper.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, role);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) hasil.add(buatUser(rs));
+            }
+        }
+        return hasil;
+    }
+
+    /** Membuat objek yang tepat (Owner / Dokter / Admin) dari satu baris hasil query. */
+    private User buatUser(ResultSet rs) throws SQLException {
+        int id = rs.getInt("id_user");
+        String username = rs.getString("username");
+        String password = rs.getString("password");
+        String nama = rs.getString("nama");
+        String telepon = rs.getString("no_telepon");
+        String role = rs.getString("role");
+
+        if ("OWNER".equals(role)) {
+            return new Owner(id, username, password, nama, telepon, rs.getString("alamat"));
+        } else if ("DOKTER".equals(role)) {
+            return new Dokter(id, username, password, nama, telepon);
+        } else {
+            return new Admin(id, username, password, nama, telepon);
+        }
     }
 }

@@ -1,20 +1,18 @@
 package dao;
+
 import java.sql.SQLException;
 import java.util.List;
 
-/** Hanya simpan() yang wajib; operasi lain baru diisi bila dipakai oleh modul yang bersangkutan. */
+/**
+ * CRUD = Create, Read, Update, Delete. Ini "kontrak" untuk semua DAO.
+ * <T> adalah tipe data yang diurus (misalnya Obat), jadi CrudDAO<Obat> artinya DAO untuk Obat.
+ */
 public interface CrudDAO<T> {
-    boolean simpan(T data) throws SQLException;
+    boolean simpan(T data) throws SQLException;      // Create (tambah baru)
 
-    default boolean ubah(T data) throws SQLException {
-        throw new UnsupportedOperationException("ubah() belum dipakai di modul Owner");
-    }
+    boolean ubah(T data) throws SQLException;        // Update
 
-    default boolean hapus(int id) throws SQLException {
-        throw new UnsupportedOperationException("hapus() belum dipakai di modul Owner");
-    }
+    boolean hapus(int id) throws SQLException;       // Delete
 
-    default List<T> ambilSemua() throws SQLException {
-        throw new UnsupportedOperationException("ambilSemua() belum dipakai di modul Owner");
-    }
+    List<T> ambilSemua() throws SQLException;        // Read
 }

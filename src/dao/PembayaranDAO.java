@@ -7,91 +7,111 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-import program.ItemTagihan;
-import program.Pembayaran;
+import model.Pembayaran;
+import model.Pemeriksaan;
 
+/** DAO untuk tagihan/pembayaran. */
 public class PembayaranDAO implements CrudDAO<Pembayaran> {
 
-    /** Semua tagihan milik hewan-hewan seorang owner; yang belum lunas tampil lebih dulu. */
-    public List<Pembayaran> cariByOwner(int idOwner) throws SQLException {
-        String sql = "SELECT pb.id_pembayaran, pb.id_pemeriksaan, p.tanggal, h.nama AS nama_hewan, "
-                   + "pb.total_biaya, pb.metode_bayar, pb.tanggal_bayar, pb.status_lunas "
-                   + "FROM pembayaran pb "
-                   + "JOIN pemeriksaan p ON p.id_pemeriksaan = pb.id_pemeriksaan "
-                   + "JOIN hewan h ON h.id_hewan = p.id_hewan "
-                   + "WHERE h.id_user = ? "
-                   + "ORDER BY pb.status_lunas ASC, p.tanggal DESC, pb.id_pembayaran DESC";
-        List<Pembayaran> hasil = new ArrayList<>();
-        try (Connection con = DatabaseHelper.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, idOwner);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    hasil.add(new Pembayaran(
-                            rs.getInt("id_pembayaran"),
-                            rs.getInt("id_pemeriksaan"),
-                            rs.getDate("tanggal"),
-                            rs.getString("nama_hewan"),
-                            rs.getDouble("total_biaya"),
-                            rs.getString("metode_bayar"),
-                            rs.getDate("tanggal_bayar"),
-                            rs.getInt("status_lunas") == 1));
-                }
-            }
-        }
-        return hasil;
-    }
+    // Data pembayaran + data pemeriksaan (hewan, owner) sekaligus, memakai potongan SQL milik PemeriksaanDAO.
+    private static final String SELECT_PEMBAYARAN =
+            "SELECT pb.id_pembayaran, pb.total_biaya, pb.metode_bayar, pb.tanggal_bayar, pb.status_lunas, "
+          + PemeriksaanDAO.KOLOM
+          + " FROM pembayaran pb JOIN pemeriksaan p ON p.id_pemeriksaan = pb.id_pemeriksaan"
+          + PemeriksaanDAO.GABUNG;
 
-    /** Rincian biaya: obat (harga x jumlah dari resep) dan perawatan yang dipilih. */
-    public List<ItemTagihan> ambilRincian(int idPemeriksaan) throws SQLException {
-        String sql = "SELECT 'Obat' AS jenis, ob.nama_obat AS nama, ob.harga AS harga, ro.jumlah AS jumlah "
-                   + "FROM rekam_medis rm "
-                   + "JOIN resep_obat ro ON ro.id_rekam_medis = rm.id_rekam_medis "
-                   + "JOIN obat ob ON ob.id_obat = ro.id_obat "
-                   + "WHERE rm.id_pemeriksaan = ? "
-                   + "UNION ALL "
-                   + "SELECT 'Perawatan', pr.nama_perawatan, pr.harga, 1 "
-                   + "FROM pemeriksaan_perawatan pp "
-                   + "JOIN perawatan pr ON pr.id_perawatan = pp.id_perawatan "
-                   + "WHERE pp.id_pemeriksaan = ? "
-                   + "ORDER BY 1, 2";
-        List<ItemTagihan> hasil = new ArrayList<>();
+    @Override
+    public boolean simpan(Pembayaran b) throws SQLException {
+        String sql = "INSERT INTO pembayaran (id_pemeriksaan, total_biaya, metode_bayar, tanggal_bayar, status_lunas) "
+                   + "VALUES (?, ?, ?, ?, ?)";
         try (Connection con = DatabaseHelper.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, idPemeriksaan);
-            ps.setInt(2, idPemeriksaan);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    hasil.add(new ItemTagihan(rs.getString("jenis"), rs.getString("nama"),
-                            rs.getDouble("harga"), rs.getInt("jumlah")));
-                }
-            }
-        }
-        return hasil;
-    }
-
-    /**
-     * Menandai tagihan lunas. Hanya berhasil bila tagihan milik hewan si owner dan belum lunas,
-     * sehingga tidak bisa dibayar dua kali atau dibayar oleh owner lain.
-     */
-    public boolean bayar(int idPembayaran, int idOwner, String metodeBayar) throws SQLException {
-        String sql = "UPDATE pembayaran pb "
-                   + "JOIN pemeriksaan p ON p.id_pemeriksaan = pb.id_pemeriksaan "
-                   + "JOIN hewan h ON h.id_hewan = p.id_hewan "
-                   + "SET pb.metode_bayar = ?, pb.tanggal_bayar = CURDATE(), pb.status_lunas = 1 "
-                   + "WHERE pb.id_pembayaran = ? AND h.id_user = ? AND pb.status_lunas = 0";
-        try (Connection con = DatabaseHelper.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, metodeBayar);
-            ps.setInt(2, idPembayaran);
-            ps.setInt(3, idOwner);
+            ps.setInt(1, b.getPemeriksaan().getIdPemeriksaan());
+            ps.setDouble(2, b.getTotalBiaya());
+            ps.setString(3, b.getMetodeBayar());
+            ps.setDate(4, b.getTanggalBayar() == null ? null : new java.sql.Date(b.getTanggalBayar().getTime()));
+            ps.setBoolean(5, b.isStatusLunas());
             return ps.executeUpdate() > 0;
         }
     }
 
     @Override
-    public boolean simpan(Pembayaran data) {
-        throw new UnsupportedOperationException(
-                "Tagihan dibuat otomatis oleh DokterDAO.selesaikanLayanan()");
+    public boolean ubah(Pembayaran b) throws SQLException {
+        String sql = "UPDATE pembayaran SET total_biaya = ?, metode_bayar = ?, tanggal_bayar = ?, status_lunas = ? "
+                   + "WHERE id_pembayaran = ?";
+        try (Connection con = DatabaseHelper.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDouble(1, b.getTotalBiaya());
+            ps.setString(2, b.getMetodeBayar());
+            ps.setDate(3, b.getTanggalBayar() == null ? null : new java.sql.Date(b.getTanggalBayar().getTime()));
+            ps.setBoolean(4, b.isStatusLunas());
+            ps.setInt(5, b.getIdPembayaran());
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    @Override
+    public boolean hapus(int id) throws SQLException {
+        try (Connection con = DatabaseHelper.getConnection();
+             PreparedStatement ps = con.prepareStatement("DELETE FROM pembayaran WHERE id_pembayaran = ?")) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    @Override
+    public List<Pembayaran> ambilSemua() throws SQLException {
+        return ambil("ORDER BY pb.id_pembayaran DESC", null);
+    }
+
+    /** Tagihan milik satu owner: yang belum lunas di atas, lalu yang terbaru. */
+    public List<Pembayaran> ambilByOwner(int idOwner) throws SQLException {
+        return ambil("WHERE h.id_user = ? ORDER BY pb.status_lunas, p.tanggal DESC, pb.id_pembayaran DESC", idOwner);
+    }
+
+    /** Pembayaran milik satu pemeriksaan; null kalau belum ada. */
+    public Pembayaran ambilByPemeriksaan(int idPemeriksaan) throws SQLException {
+        List<Pembayaran> hasil = ambil("WHERE pb.id_pemeriksaan = ?", idPemeriksaan);
+        return hasil.isEmpty() ? null : hasil.get(0);
+    }
+
+    /** Pembayaran yang sudah lunas (untuk laporan), terbaru di atas. */
+    public List<Pembayaran> ambilLunas() throws SQLException {
+        return ambil("WHERE pb.status_lunas = 1 ORDER BY pb.tanggal_bayar DESC, pb.id_pembayaran DESC", null);
+    }
+
+    /** Jumlah seluruh uang yang sudah masuk (pembayaran lunas). */
+    public double totalPemasukan() throws SQLException {
+        String sql = "SELECT COALESCE(SUM(total_biaya), 0) FROM pembayaran WHERE status_lunas = 1";
+        try (Connection con = DatabaseHelper.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getDouble(1);
+        }
+    }
+
+    /** Menjalankan SELECT_PEMBAYARAN + kondisi. parameter boleh null kalau kondisinya tidak punya tanda tanya. */
+    private List<Pembayaran> ambil(String kondisi, Integer parameter) throws SQLException {
+        List<Pembayaran> hasil = new ArrayList<>();
+        try (Connection con = DatabaseHelper.getConnection();
+             PreparedStatement ps = con.prepareStatement(SELECT_PEMBAYARAN + kondisi)) {
+            if (parameter != null) ps.setInt(1, parameter);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) hasil.add(bacaPembayaran(rs));
+            }
+        }
+        return hasil;
+    }
+
+    private Pembayaran bacaPembayaran(ResultSet rs) throws SQLException {
+        Pemeriksaan p = PemeriksaanDAO.buatPemeriksaan(rs);
+        Pembayaran b = new Pembayaran(p);
+        b.setIdPembayaran(rs.getInt("id_pembayaran"));
+        b.setTotalBiaya(rs.getDouble("total_biaya"));
+        b.setMetodeBayar(rs.getString("metode_bayar"));
+        b.setTanggalBayar(rs.getDate("tanggal_bayar"));
+        b.setStatusLunas(rs.getBoolean("status_lunas"));
+        return b;
     }
 }
