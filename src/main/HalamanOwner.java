@@ -61,6 +61,7 @@ public class HalamanOwner extends JPanel {
 
     private final JTabbedPane tabs = new JTabbedPane();
     private final PanelPembayaran panelPembayaran = new PanelPembayaran();
+    private final PanelRiwayat panelRiwayat = new PanelRiwayat();
 
     public HalamanOwner(Main frame) {
         this.frame = frame;
@@ -95,11 +96,13 @@ public class HalamanOwner extends JPanel {
         tabDaftar.add(scroll, BorderLayout.CENTER);
         tabDaftar.add(bawah, BorderLayout.SOUTH);
 
-        // tab: Daftar Pemeriksaan | Pembayaran
+        // tab: Daftar Pemeriksaan | Pembayaran | Riwayat Pemeriksaan
         tabs.addTab("Daftar Pemeriksaan", tabDaftar);
         tabs.addTab("Pembayaran", panelPembayaran);
+        tabs.addTab("Riwayat Pemeriksaan", panelRiwayat);
         tabs.addChangeListener(e -> {
             if (tabs.getSelectedComponent() == panelPembayaran) panelPembayaran.muat(); // selalu data terbaru
+            if (tabs.getSelectedComponent() == panelRiwayat) panelRiwayat.setOwner(owner);
         });
         add(tabs, BorderLayout.CENTER);
 
@@ -243,6 +246,7 @@ public class HalamanOwner extends JPanel {
         lblSapaan.setText("Halo, " + o.getNama());
         tabs.setSelectedIndex(0);
         panelPembayaran.setOwner(o);
+        panelRiwayat.setOwner(o);
         bersihkanForm();
         muatHewan();
         muatPerawatan();
