@@ -33,9 +33,11 @@ public class Main extends JFrame {
         halaman.add(halamanDokter, "dokter");
         halaman.add(halamanAdmin, "admin");
         add(halaman);
+        FormUtil.rapikanTabel(halaman);
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(900, 760);
+        setMinimumSize(new Dimension(820, 600));
         setLocationRelativeTo(null);
         bukaHalaman("login");
     }
@@ -73,6 +75,7 @@ public class Main extends JFrame {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception ignored) { /* pakai tampilan bawaan */ }
+        FormUtil.tema();
         SwingUtilities.invokeLater(() -> new Main().setVisible(true));
     }
 }

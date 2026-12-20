@@ -75,15 +75,15 @@ public class HalamanAdmin extends JPanel {
 
     public HalamanAdmin(Main frame) {
         this.frame = frame;
-        setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setLayout(new BorderLayout());
 
         // Header
         JPanel header = new JPanel(new BorderLayout());
         lblInfoAdmin.setFont(lblInfoAdmin.getFont().deriveFont(Font.BOLD, 16f));
-        JButton btnLogout = new JButton("Logout");
+        header.setBorder(FormUtil.garisBawah());
+        JButton btnLogout = new JButton("Keluar");
         btnLogout.addActionListener(e -> frame.keluar());
-        header.add(lblInfoAdmin, BorderLayout.WEST);
+        header.add(lblInfoAdmin, BorderLayout.CENTER);
         header.add(btnLogout, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
@@ -94,7 +94,10 @@ public class HalamanAdmin extends JPanel {
         tabs.addTab("Kelola User", buatTabUser());
         tabs.addTab("Antrean & Pembayaran", buatTabAntrean());
         tabs.addTab("Laporan", buatTabLaporan());
-        add(tabs, BorderLayout.CENTER);
+        JPanel isi = new JPanel(new BorderLayout());
+        isi.setBorder(BorderFactory.createEmptyBorder(10, 12, 12, 12));
+        isi.add(tabs, BorderLayout.CENTER);
+        add(isi, BorderLayout.CENTER);
     }
 
     public void setAdmin(Admin admin) {

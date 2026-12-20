@@ -23,7 +23,7 @@ public class Owner extends User {
 
     public void tambahHewan(Hewan h) { daftarHewan.add(h); }
 
-    /** Menyusun data pemeriksaan (status TERDAFTAR, tanggal hari ini). Penyimpanan dilakukan PemeriksaanDAO. */
+    /** Menyusun data pemeriksaan (status MENUNGGU, tanggal hari ini). Nomor antrean diberikan PemeriksaanDAO saat disimpan. */
     public Pemeriksaan daftarPemeriksaan(Hewan h, List<Gejala> g, List<Perawatan> p,
                                          double berat, String keluhanLain) {
         Pemeriksaan pem = new Pemeriksaan();
@@ -34,6 +34,7 @@ public class Owner extends User {
         pem.setKeluhanLain(keluhanLain);
         pem.setTanggal(new Date());
         pem.ubahStatus(StatusKunjungan.MENUNGGU);
+        pem.tentukanPrioritas();                      // dihitung dari gejala
         return pem;
     }
 

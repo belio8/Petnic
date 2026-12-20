@@ -16,7 +16,8 @@ public class DokterDAO {
 
     public List<PasienAntrean> ambilAntrean() throws SQLException {
         String sql = "SELECT id_pemeriksaan, nomor_antrean, prioritas, status, nama_hewan, jenis, "
-                   + "nama_owner, keluhan_lain FROM v_antrean WHERE tanggal = CURDATE()";
+                   + "nama_owner, keluhan_lain FROM v_antrean WHERE tanggal = CURDATE() "
+                   + "ORDER BY FIELD(prioritas, 'DARURAT', 'SEDANG', 'BIASA'), nomor_antrean";
         List<PasienAntrean> hasil = new ArrayList<>();
         try (Connection con = DatabaseHelper.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -173,4 +174,4 @@ public class DokterDAO {
             }
         }
     }
-}
+}

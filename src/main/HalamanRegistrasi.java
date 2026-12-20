@@ -8,7 +8,7 @@ import java.awt.*;
 import java.sql.SQLException;
 import java.util.regex.Pattern;
 
-/** Halaman Owner: mendaftarkan pemeriksaan (pilih hewan, gejala, perawatan, keluhan lain). */
+/** Halaman pendaftaran akun Owner baru. */
 public class HalamanRegistrasi extends JPanel {
     private static final Pattern POLA_USERNAME = Pattern.compile("^[A-Za-z0-9_.]{4,50}$");
     private static final Pattern POLA_TELEPON = Pattern.compile("^\\+?[0-9]{8,15}$");
@@ -29,7 +29,7 @@ public class HalamanRegistrasi extends JPanel {
 
         JLabel judul = new JLabel("Registrasi Owner", SwingConstants.CENTER);
         judul.setFont(judul.getFont().deriveFont(Font.BOLD, 22f));
-        judul.setBorder(BorderFactory.createEmptyBorder(30, 0, 10, 0));
+        judul.setBorder(BorderFactory.createEmptyBorder(40, 0, 10, 0));
         add(judul, BorderLayout.NORTH);
 
         txtAlamat.setLineWrap(true);
@@ -47,10 +47,15 @@ public class HalamanRegistrasi extends JPanel {
         tombol.add(btnDaftar);
         tombol.add(btnKembali);
 
-        JPanel tengah = new JPanel(new BorderLayout());
-        tengah.setBorder(BorderFactory.createEmptyBorder(10, 140, 20, 140));
-        tengah.add(form, BorderLayout.NORTH);
-        tengah.add(tombol, BorderLayout.CENTER);
+        JPanel kartu = new JPanel(new BorderLayout(0, 8));
+        kartu.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xD0D0D0)),
+                BorderFactory.createEmptyBorder(20, 24, 12, 24)));
+        kartu.add(form, BorderLayout.CENTER);
+        kartu.add(tombol, BorderLayout.SOUTH);
+
+        JPanel tengah = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 10));
+        tengah.add(kartu);
         add(tengah, BorderLayout.CENTER);
 
         btnDaftar.addActionListener(e -> prosesRegistrasi());

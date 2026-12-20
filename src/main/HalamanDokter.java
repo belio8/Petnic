@@ -101,7 +101,7 @@ public class HalamanDokter extends JPanel {
         JPanel p = new JPanel(new BorderLayout());
 
         JPanel header = new JPanel(new BorderLayout());
-        header.setBorder(BorderFactory.createEmptyBorder(12, 16, 8, 16));
+        header.setBorder(FormUtil.garisBawah());
         lblSapaan.setFont(lblSapaan.getFont().deriveFont(Font.BOLD, 16f));
         header.add(lblSapaan, BorderLayout.CENTER);
         header.add(btnKeluar, BorderLayout.EAST);
@@ -116,7 +116,6 @@ public class HalamanDokter extends JPanel {
         isi.add(kotakAktif, BorderLayout.NORTH);
 
         JPanel kotakAntrean = kotak("Antrean pasien hari ini (urut prioritas: Darurat, Sedang, Biasa)");
-        tabelAntrean.setRowHeight(24);
         tabelAntrean.getColumnModel().getColumn(0).setMaxWidth(45);
         kotakAntrean.add(new JScrollPane(tabelAntrean), BorderLayout.CENTER);
         isi.add(kotakAntrean, BorderLayout.CENTER);
@@ -134,7 +133,7 @@ public class HalamanDokter extends JPanel {
         JPanel p = new JPanel(new BorderLayout());
 
         JPanel header = new JPanel(new BorderLayout());
-        header.setBorder(BorderFactory.createEmptyBorder(12, 16, 8, 16));
+        header.setBorder(FormUtil.garisBawah());
         lblJudulPeriksa.setFont(lblJudulPeriksa.getFont().deriveFont(Font.BOLD, 16f));
         header.add(lblJudulPeriksa, BorderLayout.CENTER);
         header.add(btnKembali, BorderLayout.EAST);
@@ -174,7 +173,6 @@ public class HalamanDokter extends JPanel {
         atasResep.add(pilih, BorderLayout.NORTH);
         atasResep.add(lblHargaObat, BorderLayout.SOUTH);
 
-        tabelResep.setRowHeight(22);
         JScrollPane gulirResep = new JScrollPane(tabelResep);
         gulirResep.setPreferredSize(new Dimension(600, 110));
         JPanel bawahResep = new JPanel(new BorderLayout());
@@ -436,4 +434,4 @@ public class HalamanDokter extends JPanel {
             FormUtil.kesalahan(this, "Gagal menyelesaikan layanan.", e);
         }
     }
-}
+}

@@ -12,6 +12,7 @@ import program.Hewan;
 import program.Owner;
 import program.Pemeriksaan;
 import program.Perawatan;
+import program.PrioritasAntrean;
 
 import java.awt.*;
 import java.sql.SQLException;
@@ -52,6 +53,8 @@ public class HalamanOwner extends JPanel {
     private List<Perawatan> daftarPerawatan = new ArrayList<>();
     private final JPanel panelPerawatan = new JPanel(new GridLayout(0, 2, 8, 4));
     private final JTextArea txtKeluhanLain = new JTextArea(4, 30);
+    private final JCheckBox chkPerawatan = new JCheckBox("Perlu perawatan tambahan");
+    private final JLabel lblPrioritas = new JLabel("BIASA");
 
     private final JButton btnDaftar = new JButton("Daftarkan Pemeriksaan");
     private final JButton btnKeluar = new JButton("Keluar");
@@ -65,7 +68,7 @@ public class HalamanOwner extends JPanel {
 
         // header
         JPanel header = new JPanel(new BorderLayout());
-        header.setBorder(BorderFactory.createEmptyBorder(12, 16, 8, 16));
+        header.setBorder(FormUtil.garisBawah());
         lblSapaan.setFont(lblSapaan.getFont().deriveFont(Font.BOLD, 16f));
         header.add(lblSapaan, BorderLayout.CENTER);
         header.add(btnKeluar, BorderLayout.EAST);
@@ -160,21 +163,69 @@ public class HalamanOwner extends JPanel {
     }
 
     private JPanel buatPanelGejala() {
-        JPanel p = kotak("2. Gejala (centang yang sesuai)");
+        JPanel p = kotak("2. Kondisi hewan (centang yang sesuai)");
         JPanel grid = new JPanel(new GridLayout(0, 2, 8, 4));
         Gejala[] semua = Gejala.values();
         for (int i = 0; i < semua.length; i++) {
             cbGejala[i] = new JCheckBox(semua[i].getLabel());
+            cbGejala[i].addActionListener(e -> perbaruiPrioritas());
             grid.add(cbGejala[i]);
         }
         p.add(grid, BorderLayout.CENTER);
+
+        JPanel info = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+        info.add(new JLabel("Prioritas antrean:"));
+        lblPrioritas.setFont(lblPrioritas.getFont().deriveFont(Font.BOLD));
+        info.add(lblPrioritas);
+        p.add(info, BorderLayout.SOUTH);
         return p;
+    }
+
+    /** Menghitung prioritas dari gejala yang dicentang, dengan aturan yang sama seperti saat disimpan. */
+    private PrioritasAntrean hitungPrioritas() {
+        Pemeriksaan sementara = new Pemeriksaan();
+        sementara.setGejala(gejalaTerpilih());
+        return sementara.tentukanPrioritas();
+    }
+
+    private void perbaruiPrioritas() {
+        PrioritasAntrean pr = hitungPrioritas();
+        lblPrioritas.setText(pr.name());
+        switch (pr) {
+            case DARURAT: lblPrioritas.setForeground(new Color(0xC62828)); break;
+            case SEDANG:  lblPrioritas.setForeground(new Color(0xE65100)); break;
+            default:      lblPrioritas.setForeground(new Color(0x2E7D32));
+        }
+    }
+
+    private List<Gejala> gejalaTerpilih() {
+        List<Gejala> hasil = new ArrayList<>();
+        Gejala[] semua = Gejala.values();
+        for (int i = 0; i < cbGejala.length; i++) {
+            if (cbGejala[i].isSelected()) hasil.add(semua[i]);
+        }
+        return hasil;
     }
 
     private JPanel buatPanelPerawatan() {
         JPanel p = kotak("3. Perawatan (opsional)");
+        p.add(chkPerawatan, BorderLayout.NORTH);
+        panelPerawatan.setBorder(BorderFactory.createEmptyBorder(0, 24, 0, 0));
+        panelPerawatan.setVisible(false);
         p.add(panelPerawatan, BorderLayout.CENTER);
+
+        chkPerawatan.addActionListener(e -> {
+            boolean aktif = chkPerawatan.isSelected();
+            if (!aktif) for (JCheckBox c : cbPerawatan) c.setSelected(false);
+            panelPerawatan.setVisible(aktif);
+            isiHalaman().revalidate();
+            isiHalaman().repaint();
+        });
         return p;
+    }
+
+    private Container isiHalaman() {
+        return panelPerawatan.getParent().getParent();
     }
 
     private JPanel buatPanelKeluhan() {
@@ -255,6 +306,9 @@ public class HalamanOwner extends JPanel {
     private void bersihkanForm() {
         for (JCheckBox c : cbGejala) c.setSelected(false);
         for (JCheckBox c : cbPerawatan) c.setSelected(false);
+        chkPerawatan.setSelected(false);
+        panelPerawatan.setVisible(false);
+        perbaruiPrioritas();
         txtKeluhanLain.setText("");
         txtNamaHewan.setText("");
         txtKhusus.setText("");
@@ -307,14 +361,16 @@ public class HalamanOwner extends JPanel {
         }
 
         // gejala, perawatan, keluhan lain
-        List<Gejala> gejala = new ArrayList<>();
-        Gejala[] semuaGejala = Gejala.values();
-        for (int i = 0; i < cbGejala.length; i++) {
-            if (cbGejala[i].isSelected()) gejala.add(semuaGejala[i]);
-        }
+        List<Gejala> gejala = gejalaTerpilih();
         List<Perawatan> perawatan = new ArrayList<>();
-        for (int i = 0; i < cbPerawatan.length; i++) {
-            if (cbPerawatan[i].isSelected()) perawatan.add(daftarPerawatan.get(i));
+        if (chkPerawatan.isSelected()) {
+            for (int i = 0; i < cbPerawatan.length; i++) {
+                if (cbPerawatan[i].isSelected()) perawatan.add(daftarPerawatan.get(i));
+            }
+            if (perawatan.isEmpty()) {
+                FormUtil.peringatan(this, "Pilih minimal satu jenis perawatan, atau hilangkan centang perawatan.");
+                return;
+            }
         }
         String keluhanLain = txtKeluhanLain.getText().trim();
         if (keluhanLain.isEmpty()) keluhanLain = null;
@@ -328,13 +384,13 @@ public class HalamanOwner extends JPanel {
         Pemeriksaan p = owner.daftarPemeriksaan(hewan, gejala, perawatan, berat, keluhanLain);
         try {
             pemeriksaanDAO.simpan(p);
-            FormUtil.info(this, "Pemeriksaan berhasil didaftarkan.\n\n"
-                    + "Nomor pendaftaran : " + p.getIdPemeriksaan() + "\n"
-                    + "Hewan             : " + hewan.getNama() + "\n"
-                    + "Status            : " + p.getStatus() + "\n\n"
-                    + "Lakukan check-in di klinik untuk mendapat nomor antrean.");
             bersihkanForm();
             muatHewan();
+            FormUtil.info(this, "Pemeriksaan berhasil didaftarkan.\n\n"
+                    + "Nomor antrean : " + p.getNomorAntrean() + "\n"
+                    + "Hewan         : " + hewan.getNama() + "\n"
+                    + "Prioritas     : " + p.getPrioritas() + "\n\n"
+                    + "Silakan menunggu sampai dipanggil dokter.");
         } catch (SQLException e) {
             FormUtil.kesalahan(this, "Pemeriksaan gagal disimpan. Tidak ada data yang tersimpan.", e);
         }
