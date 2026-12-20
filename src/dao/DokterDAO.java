@@ -14,6 +14,9 @@ import program.PasienAntrean;
 
 public class DokterDAO {
 
+    // BIAYA PEMERIKSAAN: biaya tetap setiap pemeriksaan, supaya tagihan tidak pernah Rp0
+    public static final double BIAYA_PEMERIKSAAN = 50000;
+
     public List<PasienAntrean> ambilAntrean() throws SQLException {
         String sql = "SELECT id_pemeriksaan, nomor_antrean, prioritas, status, nama_hewan, jenis, "
                    + "nama_owner, keluhan_lain FROM v_antrean WHERE tanggal = CURDATE() "
@@ -147,12 +150,12 @@ public class DokterDAO {
         try (Connection con = DatabaseHelper.getConnection()) {
             con.setAutoCommit(false);
             try {
-                double total = 0;
+                double total = BIAYA_PEMERIKSAAN; // BIAYA PEMERIKSAAN: tagihan dimulai dari biaya pemeriksaan
                 try (PreparedStatement ps = con.prepareStatement(
                         "SELECT total_biaya FROM v_total_biaya WHERE id_pemeriksaan = ?")) {
                     ps.setInt(1, idPemeriksaan);
                     try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) total = rs.getDouble(1);
+                        if (rs.next()) total += rs.getDouble(1); // BIAYA PEMERIKSAAN: ditambah obat dan perawatan
                     }
                 }
                 try (PreparedStatement ps = con.prepareStatement(
@@ -174,4 +177,4 @@ public class DokterDAO {
             }
         }
     }
-}
+}
