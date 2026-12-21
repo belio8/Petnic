@@ -69,4 +69,10 @@ public class HalamanKelolaDataOwner extends HalamanKelolaData {
     protected void hapus(int id) throws SQLException {
         admin.hapusDataOwner(id);
     }
+
+    @Override
+    protected String pesanHapus() {
+        return "Hapus owner ini beserta SEMUA hewan, riwayat pemeriksaan, dan tagihannya?\n\n"
+             + "Data yang dihapus tidak bisa dikembalikan, dan total laporan pemasukan ikut berubah.";
+    }
 }

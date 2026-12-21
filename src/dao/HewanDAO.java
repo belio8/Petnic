@@ -129,11 +129,65 @@ public class HewanDAO implements CrudDAO<Hewan> {
         }
     }
 
+    /** Menghapus hewan beserta seluruh riwayatnya (pemeriksaan, rekam medis, tagihan). */
     @Override
     public boolean hapus(int id) throws SQLException {
-        try (Connection con = DatabaseHelper.getConnection();
-             PreparedStatement ps = con.prepareStatement("DELETE FROM hewan WHERE id_hewan = ?")) {
-            ps.setInt(1, id);
+        try (Connection con = DatabaseHelper.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                boolean ada = hapusDalamTransaksi(con, id);
+                con.commit();
+                return ada;
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();                      // gagal di tengah jalan -> tidak ada yang terhapus
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * Isi penghapusan satu hewan, memakai koneksi/transaksi milik pemanggil
+     * (supaya UserDAO bisa memakainya juga saat menghapus owner).
+     *
+     * Kenapa harus manual? Di database, tabel pemeriksaan, rekam_medis, dan pembayaran
+     * memakai ON DELETE RESTRICT (data riwayat dilindungi), jadi "DELETE FROM hewan" saja
+     * pasti ditolak. Kita hapus dulu dari yang paling "ujung", baru hewannya.
+     */
+    static boolean hapusDalamTransaksi(Connection con, int idHewan) throws SQLException {
+        // hewan yang masih antre / sedang diperiksa tidak boleh dihapus
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT COUNT(*) FROM pemeriksaan WHERE id_hewan = ? "
+              + "AND status IN ('TERDAFTAR', 'MENUNGGU', 'DIPERIKSA')")) {
+            ps.setInt(1, idHewan);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                if (rs.getInt(1) > 0) {
+                    throw new IllegalStateException(
+                            "Hewan ini masih ada di antrean atau sedang diperiksa. Selesaikan dulu pemeriksaannya.");
+                }
+            }
+        }
+
+        String[] langkah = {
+            // 1. tagihan
+            "DELETE FROM pembayaran WHERE id_pemeriksaan IN "
+                + "(SELECT id_pemeriksaan FROM pemeriksaan WHERE id_hewan = ?)",
+            // 2. rekam medis (resep obatnya ikut terhapus otomatis)
+            "DELETE FROM rekam_medis WHERE id_pemeriksaan IN "
+                + "(SELECT id_pemeriksaan FROM pemeriksaan WHERE id_hewan = ?)",
+            // 3. pemeriksaan (gejala & perawatannya ikut terhapus otomatis)
+            "DELETE FROM pemeriksaan WHERE id_hewan = ?"
+        };
+        for (String sql : langkah) {
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setInt(1, idHewan);
+                ps.executeUpdate();
+            }
+        }
+
+        // 4. hewannya sendiri (baris canine/feline/exotic_pet ikut terhapus otomatis)
+        try (PreparedStatement ps = con.prepareStatement("DELETE FROM hewan WHERE id_hewan = ?")) {
+            ps.setInt(1, idHewan);
             return ps.executeUpdate() > 0;
         }
     }

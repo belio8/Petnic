@@ -45,6 +45,15 @@ public class Owner extends User {
      */
     public Pemeriksaan daftarPemeriksaan(Hewan h, List<Gejala> g, List<Perawatan> p,
                                          double berat, String keluhanLain) throws SQLException {
+        // aturan: owner yang masih punya tagihan belum lunas tidak boleh mendaftar lagi
+        if (punyaTagihanBelumLunas()) {
+            throw new IllegalStateException("Masih ada tagihan yang belum dilunasi. "
+                    + "Lunasi dulu di menu Pembayaran.");
+        }
+        // aturan: hewan yang masih di antrean / sedang diperiksa tidak boleh didaftarkan lagi
+        if (hewanSedangAktif(h)) {
+            throw new IllegalStateException(h.getNama() + " masih dalam antrean atau sedang diperiksa.");
+        }
         Pemeriksaan pem = new Pemeriksaan();
         pem.setHewan(h);
         pem.setNamaOwner(nama);
@@ -62,6 +71,19 @@ public class Owner extends User {
     /** Daftar semua tagihan milik owner ini (yang belum lunas tampil lebih dulu). */
     public List<Pembayaran> lihatTagihan() throws SQLException {
         return new PembayaranDAO().ambilByOwner(idUser);
+    }
+
+    /** True kalau hewan ini masih punya pemeriksaan yang belum selesai. */
+    public boolean hewanSedangAktif(Hewan h) throws SQLException {
+        return new PemeriksaanDAO().hewanSedangAktif(h.getIdHewan());
+    }
+
+    /** True kalau owner ini masih punya minimal satu tagihan yang belum lunas. */
+    public boolean punyaTagihanBelumLunas() throws SQLException {
+        for (Pembayaran b : lihatTagihan()) {
+            if (!b.isStatusLunas()) return true;
+        }
+        return false;
     }
 
     /**

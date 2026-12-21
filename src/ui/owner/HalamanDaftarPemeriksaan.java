@@ -343,6 +343,21 @@ public class HalamanDaftarPemeriksaan extends JPanel {
      * lalu meminta Owner mendaftarkannya.
      */
     private void isiKeluhan() {
+        // cek paling awal: tagihan lama harus lunas dulu
+        try {
+            if (owner.punyaTagihanBelumLunas()) {
+                if (Tema.konfirmasi(this, "Kamu masih punya tagihan yang belum dilunasi, "
+                        + "jadi belum bisa mendaftarkan pemeriksaan baru.\n\n"
+                        + "Buka menu Pembayaran sekarang?")) {
+                    frame.bukaHalaman("pembayaran");
+                }
+                return;
+            }
+        } catch (SQLException e) {
+            Tema.kesalahan(this, "Gagal memeriksa tagihan.", e);
+            return;
+        }
+
         if (rbBaru.isSelected()) {
             Tema.peringatan(this, "Simpan dulu hewan barunya (tombol \"Simpan Hewan Baru\").");
             return;
@@ -350,6 +365,16 @@ public class HalamanDaftarPemeriksaan extends JPanel {
         Hewan hewan = (Hewan) cbHewan.getSelectedItem();
         if (hewan == null) {
             Tema.peringatan(this, "Pilih hewan terlebih dahulu.");
+            return;
+        }
+        try {
+            if (owner.hewanSedangAktif(hewan)) {
+                Tema.peringatan(this, hewan.getNama() + " masih dalam antrean atau sedang diperiksa,\n"
+                        + "jadi belum bisa didaftarkan lagi.");
+                return;
+            }
+        } catch (SQLException e) {
+            Tema.kesalahan(this, "Gagal memeriksa status hewan.", e);
             return;
         }
         Double berat = bacaBerat();
@@ -382,6 +407,8 @@ public class HalamanDaftarPemeriksaan extends JPanel {
                     + "Prioritas     : " + p.getPrioritas() + "\n\n"
                     + "Silakan menunggu sampai dipanggil dokter.");
             bersihkanForm();
+        } catch (IllegalStateException e) {
+            Tema.peringatan(this, e.getMessage());           // pengaman kalau aturan di model menolak
         } catch (SQLException e) {
             Tema.kesalahan(this, "Pendaftaran gagal.", e);
         }

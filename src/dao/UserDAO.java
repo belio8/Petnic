@@ -127,13 +127,40 @@ public class UserDAO implements CrudDAO<User> {
         }
     }
 
-    /** Menghapus user. Baris di tabel owner/dokter/admin ikut terhapus otomatis (ON DELETE CASCADE). */
+    /**
+     * Menghapus user. Baris di tabel owner/dokter/admin ikut terhapus otomatis (ON DELETE CASCADE).
+     * Kalau user ini owner, semua hewannya (beserta riwayat dan tagihannya) dihapus dulu,
+     * karena database menolak menghapus owner yang masih punya hewan.
+     * Dokter yang sudah pernah mengisi rekam medis tetap tidak bisa dihapus (riwayat medis dijaga).
+     */
     @Override
     public boolean hapus(int id) throws SQLException {
-        try (Connection con = DatabaseHelper.getConnection();
-             PreparedStatement ps = con.prepareStatement("DELETE FROM users WHERE id_user = ?")) {
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
+        try (Connection con = DatabaseHelper.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                // 1. cari hewan milik user ini (kosong kalau bukan owner)
+                List<Integer> idHewan = new ArrayList<>();
+                try (PreparedStatement ps = con.prepareStatement("SELECT id_hewan FROM hewan WHERE id_user = ?")) {
+                    ps.setInt(1, id);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) idHewan.add(rs.getInt(1));
+                    }
+                }
+                // 2. hapus tiap hewan beserta riwayatnya
+                for (int h : idHewan) HewanDAO.hapusDalamTransaksi(con, h);
+
+                // 3. baru hapus akunnya
+                boolean ada;
+                try (PreparedStatement ps = con.prepareStatement("DELETE FROM users WHERE id_user = ?")) {
+                    ps.setInt(1, id);
+                    ada = ps.executeUpdate() > 0;
+                }
+                con.commit();
+                return ada;
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();
+                throw e;
+            }
         }
     }
 

@@ -113,6 +113,12 @@ public class HalamanKelolaDataHewan extends HalamanKelolaData {
         admin.hapusDataHewan(id);
     }
 
+    @Override
+    protected String pesanHapus() {
+        return "Hapus hewan ini beserta SEMUA riwayat pemeriksaan dan tagihannya?\n\n"
+             + "Data yang dihapus tidak bisa dikembalikan, dan total laporan pemasukan ikut berubah.";
+    }
+
     /** Mengambil angka id dari teks seperti "Budi (#3)". */
     private int ambilIdPemilik(String teks) {
         int awal = teks.lastIndexOf("(#");

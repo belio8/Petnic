@@ -221,6 +221,20 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
         }
     }
 
+    /** True kalau hewan ini masih punya pemeriksaan yang belum selesai (menunggu di antrean atau sedang diperiksa). */
+    public boolean hewanSedangAktif(int idHewan) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM pemeriksaan WHERE id_hewan = ? "
+                   + "AND status IN ('TERDAFTAR', 'MENUNGGU', 'DIPERIKSA')";
+        try (Connection con = DatabaseHelper.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idHewan);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1) > 0;
+            }
+        }
+    }
+
     @Override
     public boolean ubah(Pemeriksaan p) throws SQLException {
         String sql = "UPDATE pemeriksaan SET status = ?, prioritas = ? WHERE id_pemeriksaan = ?";

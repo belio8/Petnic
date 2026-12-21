@@ -60,6 +60,11 @@ public abstract class HalamanKelolaData extends JPanel {
         return null;
     }
 
+    /** Teks konfirmasi sebelum menghapus. Anak boleh menggantinya dengan peringatan yang lebih khusus. */
+    protected String pesanHapus() {
+        return "Yakin ingin menghapus data ini?";
+    }
+
     /** Apakah isian ke-i wajib diisi? */
     protected boolean wajib(int indeks) {
         return true;
@@ -192,11 +197,13 @@ public abstract class HalamanKelolaData extends JPanel {
             Tema.peringatan(this, "Klik dulu salah satu baris di tabel yang ingin dihapus.");
             return;
         }
-        if (!Tema.konfirmasi(this, "Yakin ingin menghapus data ini?")) return;
+        if (!Tema.konfirmasi(this, pesanHapus())) return;
         try {
             hapus(idTerpilih);
             Tema.info(this, "Data berhasil dihapus.");
             muatData();
+        } catch (IllegalStateException e) {
+            Tema.peringatan(this, e.getMessage());           // misalnya: hewan masih di antrean
         } catch (SQLIntegrityConstraintViolationException e) {
             Tema.peringatan(this, "Data ini masih dipakai oleh data lain, jadi tidak bisa dihapus.");
         } catch (SQLException e) {
