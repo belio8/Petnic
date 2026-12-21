@@ -45,6 +45,7 @@ public class HalamanProsesPembayaran extends JPanel {
         JScrollPane spTagihan = Tema.gulirTabel(tabelTagihan);
         spTagihan.setPreferredSize(new Dimension(100, 170));
         kartuTagihan.add(spTagihan, BorderLayout.CENTER);
+        tabelTagihan.getColumnModel().getColumn(0).setMinWidth(145);   // tanggal dan jam utuh
 
         // ----- rincian + bayar -----
         JPanel kartuRincian = Tema.kartu("Rincian tagihan");
@@ -96,7 +97,7 @@ public class HalamanProsesPembayaran extends JPanel {
             for (Pembayaran b : daftarTagihan) {
                 Pemeriksaan p = b.getPemeriksaan();
                 modelTagihan.addRow(new Object[]{
-                        Tema.tanggal(p.getTanggal()),
+                        new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm:ss").format(p.getTanggal()),
                         p.getHewan().getNama(),
                         Tema.rupiah(b.getTotalBiaya()),
                         b.isStatusLunas() ? "LUNAS" : "BELUM LUNAS",

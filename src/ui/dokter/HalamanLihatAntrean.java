@@ -29,7 +29,7 @@ public class HalamanLihatAntrean extends JPanel {
     private List<Pemeriksaan> daftarAntrean = new ArrayList<>();
 
     private final DefaultTableModel modelAntrean = new DefaultTableModel(
-            new String[]{"No.", "Prioritas", "Status", "Hewan", "Jenis", "Pemilik"}, 0) {
+            new String[]{"No.", "Prioritas", "Status", "Hewan", "Jenis", "Pemilik", "Tanggal Daftar"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) {
             return false;
@@ -47,6 +47,12 @@ public class HalamanLihatAntrean extends JPanel {
         JPanel kartuTabel = Tema.kartu("Antrean hari ini");
         kartuTabel.add(Tema.gulirTabel(tabelAntrean), BorderLayout.CENTER);
         Tema.warnaiPrioritas(tabelAntrean, 1);       // dipasang lagi setelah tabel dirapikan
+        // lebar kolom: No, Prioritas, Status, Hewan, Jenis, Pemilik, Tanggal Daftar
+        int[] lebar = {40, 85, 125, 70, 70, 115, 145};
+        for (int i = 0; i < lebar.length; i++) {
+            tabelAntrean.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
+        }
+        tabelAntrean.getColumnModel().getColumn(0).setMaxWidth(45);    // kolom "No." tetap kecil
 
         txtDetail.setEditable(false);
         txtDetail.setLineWrap(true);
@@ -100,7 +106,8 @@ public class HalamanLihatAntrean extends JPanel {
                         p.getStatus() == StatusKunjungan.DIPERIKSA ? "Sedang diperiksa" : "Menunggu",
                         p.getHewan().getNama(),
                         p.getHewan().getNamaJenis(),
-                        p.getNamaOwner()});
+                        p.getNamaOwner(),
+                        new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm:ss").format(p.getTanggal())});
             }
             txtDetail.setText(daftarAntrean.isEmpty() ? "Tidak ada pasien dalam antrean." : "");
         } catch (SQLException e) {

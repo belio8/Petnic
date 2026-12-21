@@ -114,7 +114,8 @@ CREATE TABLE perawatan (
 CREATE TABLE pemeriksaan (
   id_pemeriksaan  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_hewan        INT UNSIGNED NOT NULL,
-  tanggal         DATE NOT NULL,
+  tanggal         DATETIME NOT NULL COMMENT 'waktu mendaftar',
+  tgl_antrean     DATE AS (DATE(tanggal)) STORED COMMENT 'untuk nomor antrean harian',
   keluhan_lain    TEXT NULL,
   berat_badan     DECIMAL(6,2) NOT NULL COMMENT 'berat saat datang (kg)',
   status          ENUM('TERDAFTAR','MENUNGGU','DIPERIKSA','SELESAI')
@@ -123,7 +124,7 @@ CREATE TABLE pemeriksaan (
   prioritas       ENUM('DARURAT','SEDANG','BIASA') NULL
                   COMMENT 'ditentukan otomatis dari gejala',
   PRIMARY KEY (id_pemeriksaan),
-  UNIQUE KEY uq_antrean_harian (tanggal, nomor_antrean),
+  UNIQUE KEY uq_antrean_harian (tgl_antrean, nomor_antrean),
   KEY idx_pemeriksaan_hewan (id_hewan),
   KEY idx_pemeriksaan_status (status, prioritas, nomor_antrean),
   CONSTRAINT fk_pemeriksaan_hewan FOREIGN KEY (id_hewan)
@@ -216,7 +217,7 @@ FROM pemeriksaan p
 JOIN hewan h  ON h.id_hewan = p.id_hewan
 JOIN users u  ON u.id_user  = h.id_user
 WHERE p.status = 'MENUNGGU'
-ORDER BY p.tanggal,
+ORDER BY DATE(p.tanggal),
          FIELD(p.prioritas,'DARURAT','SEDANG','BIASA'),
          p.nomor_antrean;
 

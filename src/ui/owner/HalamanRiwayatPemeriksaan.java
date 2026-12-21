@@ -42,6 +42,7 @@ public class HalamanRiwayatPemeriksaan extends JPanel {
 
         JPanel kartuTabel = Tema.kartu("Riwayat pemeriksaan");
         kartuTabel.add(Tema.gulirTabel(tabelRiwayat), BorderLayout.CENTER);
+        tabelRiwayat.getColumnModel().getColumn(0).setMinWidth(145);   // tanggal dan jam utuh
 
         txtDetail.setEditable(false);
         txtDetail.setLineWrap(true);
@@ -104,7 +105,7 @@ public class HalamanRiwayatPemeriksaan extends JPanel {
             daftarRiwayat = owner.lihatRiwayat(h);
             for (RekamMedis r : daftarRiwayat) {
                 modelRiwayat.addRow(new Object[]{
-                        Tema.tanggal(r.getTanggal()),
+                        new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm:ss").format(r.getTanggal()),
                         r.getDokter().getNama(),
                         r.getDiagnosis(),
                         r.getTindakan(),

@@ -2,7 +2,9 @@ package ui.owner;
 
 import java.awt.*;
 import java.sql.SQLException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import javax.swing.*;
 
@@ -28,6 +30,7 @@ import ui.Tema;
 public class HalamanDaftarPemeriksaan extends JPanel {
     private final Main frame;
     private final Owner owner;
+    private final JLabel lblJam = new JLabel(" ", SwingConstants.RIGHT);
     private final PerawatanDAO perawatanDAO = new PerawatanDAO();
 
     // ----- 1. pilih hewan -----
@@ -82,12 +85,33 @@ public class HalamanDaftarPemeriksaan extends JPanel {
         isi.add(panelTombol);
 
         setLayout(new BorderLayout());
+        lblJam.setBorder(BorderFactory.createEmptyBorder(10, 24, 0, 24));
+        add(lblJam, BorderLayout.NORTH);
         add(Tema.halaman("Daftar Pemeriksaan",
                 "Isi data hewan dan keluhannya. Nomor antrean langsung didapat setelah mendaftar.",
                 Tema.gulir(isi)), BorderLayout.CENTER);
 
         muatData();
         Tema.saatDitampilkan(this, this::muatData);
+    }
+
+    // ================================================================ jam
+
+    /** Saat halaman dipasang, jalankan thread jam. Thread berhenti sendiri setelah logout. */
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        new Thread(() -> {
+            while (isDisplayable()) {
+                String jam = new SimpleDateFormat("HH:mm:ss").format(new Date());
+                SwingUtilities.invokeLater(() -> lblJam.setText(jam));
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }).start();
     }
 
     // ================================================================ membangun tampilan

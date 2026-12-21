@@ -86,7 +86,7 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
         // 2. nomor antrean = nomor terbesar hari ini + 1 (besok mulai dari 1 lagi)
         int nomor;
         try (PreparedStatement ps = con.prepareStatement(
-                "SELECT COALESCE(MAX(nomor_antrean), 0) + 1 FROM pemeriksaan WHERE tanggal = ?")) {
+                "SELECT COALESCE(MAX(nomor_antrean), 0) + 1 FROM pemeriksaan WHERE DATE(tanggal) = ?")) {
             ps.setDate(1, new java.sql.Date(p.getTanggal().getTime()));
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
@@ -100,7 +100,7 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
                    + "VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, h.getIdHewan());
-            ps.setDate(2, new java.sql.Date(p.getTanggal().getTime()));
+            ps.setTimestamp(2, new java.sql.Timestamp(p.getTanggal().getTime()));
             ps.setString(3, p.getKeluhanLain());
             ps.setDouble(4, p.getBeratBadanTerbaru());
             ps.setString(5, p.getStatus().name());
@@ -143,18 +143,18 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
 
     /** Antrean hari ini yang masih aktif (MENUNGGU dan DIPERIKSA). Dipakai dokter. */
     public List<Pemeriksaan> ambilAntrean() throws SQLException {
-        return ambil("WHERE p.tanggal = CURDATE() AND p.status IN ('MENUNGGU', 'DIPERIKSA')"
+        return ambil("WHERE DATE(p.tanggal) = CURDATE() AND p.status IN ('MENUNGGU', 'DIPERIKSA')"
                 + URUTAN_ANTREAN);
     }
 
     /** Semua pemeriksaan hari ini, termasuk yang sudah selesai. Dipakai admin. */
     public List<Pemeriksaan> ambilHariIni() throws SQLException {
-        return ambil("WHERE p.tanggal = CURDATE()" + URUTAN_ANTREAN);
+        return ambil("WHERE DATE(p.tanggal) = CURDATE()" + URUTAN_ANTREAN);
     }
 
     @Override
     public List<Pemeriksaan> ambilSemua() throws SQLException {
-        return ambil("ORDER BY p.tanggal DESC, p.nomor_antrean");
+        return ambil("ORDER BY DATE(p.tanggal) DESC, p.nomor_antrean");
     }
 
     private List<Pemeriksaan> ambil(String kondisi) throws SQLException {
@@ -176,7 +176,7 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
 
         Pemeriksaan p = new Pemeriksaan();
         p.setIdPemeriksaan(rs.getInt("id_pemeriksaan"));
-        p.setTanggal(rs.getDate("tanggal"));
+        p.setTanggal(rs.getTimestamp("tanggal"));
         p.setKeluhanLain(rs.getString("keluhan_lain"));
         p.setBeratBadanTerbaru(rs.getDouble("berat_badan"));
         p.ubahStatus(StatusKunjungan.valueOf(rs.getString("status")));
@@ -346,7 +346,7 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
         Dokter dokter = new Dokter(rs.getInt("id_user"), null, null, rs.getString("nama_dokter"), null);
         RekamMedis r = new RekamMedis(dokter, rs.getInt("id_pemeriksaan"));
         r.setIdRekamMedis(rs.getInt("id_rekam_medis"));
-        r.setTanggal(rs.getDate("tanggal"));
+        r.setTanggal(rs.getTimestamp("tanggal"));
         r.setHasilPemeriksaan(rs.getString("hasil_pemeriksaan"));
         r.setDiagnosis(rs.getString("diagnosis"));
         r.setTindakan(rs.getString("tindakan"));

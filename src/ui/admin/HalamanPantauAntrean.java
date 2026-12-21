@@ -18,7 +18,7 @@ public class HalamanPantauAntrean extends JPanel {
     private final Admin admin;
 
     private final DefaultTableModel modelAntrean = new DefaultTableModel(
-            new String[]{"No.", "Prioritas", "Status", "Hewan", "Jenis", "Pemilik"}, 0) {
+            new String[]{"No.", "Prioritas", "Status", "Hewan", "Jenis", "Pemilik", "Tanggal Daftar"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) {
             return false;
@@ -34,6 +34,12 @@ public class HalamanPantauAntrean extends JPanel {
         JPanel kartu = Tema.kartu("Pemeriksaan hari ini");
         kartu.add(Tema.gulirTabel(tabelAntrean), BorderLayout.CENTER);
         Tema.warnaiPrioritas(tabelAntrean, 1);
+        // lebar kolom: No, Prioritas, Status, Hewan, Jenis, Pemilik, Tanggal Daftar
+        int[] lebar = {40, 85, 125, 70, 70, 115, 145};
+        for (int i = 0; i < lebar.length; i++) {
+            tabelAntrean.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
+        }
+        tabelAntrean.getColumnModel().getColumn(0).setMaxWidth(45);    // kolom "No." tetap kecil
 
         lblRingkasan.setFont(lblRingkasan.getFont().deriveFont(Font.BOLD));
         JButton btnMuat = Tema.tombolSekunder("Muat Ulang");
@@ -65,7 +71,8 @@ public class HalamanPantauAntrean extends JPanel {
                 else if (p.getStatus() == StatusKunjungan.DIPERIKSA) { status = "Sedang diperiksa"; diperiksa++; }
                 else { status = "Selesai"; selesai++; }
                 modelAntrean.addRow(new Object[]{p.getNomorAntrean(), p.getPrioritas().name(), status,
-                        p.getHewan().getNama(), p.getHewan().getNamaJenis(), p.getNamaOwner()});
+                        p.getHewan().getNama(), p.getHewan().getNamaJenis(), p.getNamaOwner(),
+                        new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm:ss").format(p.getTanggal())});
             }
             lblRingkasan.setText("Menunggu: " + menunggu + "     Sedang diperiksa: " + diperiksa
                     + "     Selesai: " + selesai);
