@@ -18,7 +18,7 @@ public class HalamanPantauAntrean extends JPanel {
     private final Admin admin;
 
     private final DefaultTableModel modelAntrean = new DefaultTableModel(
-            new String[]{"No.", "Prioritas", "Status", "Hewan", "Jenis", "Pemilik", "Tanggal Daftar"}, 0) {
+            new String[]{"No. Urutan", "Prioritas", "Status", "Hewan", "Jenis", "Pemilik", "Tanggal Daftar"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) {
             return false;
@@ -35,7 +35,7 @@ public class HalamanPantauAntrean extends JPanel {
         kartu.add(Tema.gulirTabel(tabelAntrean), BorderLayout.CENTER);
         Tema.warnaiPrioritas(tabelAntrean, 1);
         // lebar kolom: No, Prioritas, Status, Hewan, Jenis, Pemilik, Tanggal Daftar
-        int[] lebar = {40, 85, 125, 70, 70, 115, 145};
+        int[] lebar = {60, 85, 125, 70, 70, 115, 145};
         for (int i = 0; i < lebar.length; i++) {
             tabelAntrean.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }

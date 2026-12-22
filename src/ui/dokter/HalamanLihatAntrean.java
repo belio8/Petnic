@@ -34,7 +34,7 @@ public class HalamanLihatAntrean extends JPanel {
     private List<Pemeriksaan> daftarAntrean = new ArrayList<>();
 
     private final DefaultTableModel modelAntrean = new DefaultTableModel(
-            new String[]{"No.", "Prioritas", "Status", "Hewan", "Jenis", "Pemilik", "Tanggal Daftar"}, 0) {
+            new String[]{"No. Urutan", "Prioritas", "Status", "Hewan", "Jenis", "Pemilik", "Tanggal Daftar"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) {
             return false;
