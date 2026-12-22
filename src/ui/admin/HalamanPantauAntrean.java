@@ -39,7 +39,7 @@ public class HalamanPantauAntrean extends JPanel {
         for (int i = 0; i < lebar.length; i++) {
             tabelAntrean.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
-        tabelAntrean.getColumnModel().getColumn(0).setMaxWidth(45);    // kolom "No." tetap kecil
+            tabelAntrean.getColumnModel().getColumn(0).setMaxWidth(75);    // kolom "No." tetap kecil
 
         lblRingkasan.setFont(lblRingkasan.getFont().deriveFont(Font.BOLD));
         JButton btnMuat = Tema.tombolSekunder("Muat Ulang");
@@ -70,7 +70,7 @@ public class HalamanPantauAntrean extends JPanel {
                 if (p.getStatus() == StatusKunjungan.MENUNGGU) { status = "Menunggu"; menunggu++; }
                 else if (p.getStatus() == StatusKunjungan.DIPERIKSA) { status = "Sedang diperiksa"; diperiksa++; }
                 else { status = "Selesai"; selesai++; }
-                modelAntrean.addRow(new Object[]{p.getNomorAntrean(), p.getPrioritas().name(), status,
+                modelAntrean.addRow(new Object[]{p.getKodeAntrean(), p.getPrioritas().name(), status,
                         p.getHewan().getNama(), p.getHewan().getNamaJenis(), p.getNamaOwner(),
                         new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm:ss").format(p.getTanggal())});
             }

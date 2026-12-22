@@ -103,13 +103,18 @@ public class HalamanPemeriksaan extends JPanel {
         barisObat.add(cbObat);
         barisObat.add(new JLabel("Jumlah"));
         barisObat.add(spJumlah);
-        barisObat.add(btnTambah);
-        barisObat.add(btnHapus);
+        // tombol dipisah ke baris sendiri supaya tidak terpotong saat jendela sempit
+        JPanel barisTombolObat = Tema.panelPolos(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        barisTombolObat.add(btnTambah);
+        barisTombolObat.add(btnHapus);
+        JPanel atasObat = Tema.panelPolos(new BorderLayout(0, 8));
+        atasObat.add(barisObat, BorderLayout.NORTH);
+        atasObat.add(barisTombolObat, BorderLayout.SOUTH);
         JScrollPane spResep = Tema.gulirTabel(tabelResep);
         spResep.setPreferredSize(new Dimension(100, 120));
         // NORTH sudah dipakai judul kartu, jadi baris obat + tabel digabung di CENTER
         JPanel isiObat = Tema.panelPolos(new BorderLayout(0, 8));
-        isiObat.add(barisObat, BorderLayout.NORTH);
+        isiObat.add(atasObat, BorderLayout.NORTH);
         isiObat.add(spResep, BorderLayout.CENTER);
         kartuObat.add(isiObat, BorderLayout.CENTER);
 
@@ -122,7 +127,10 @@ public class HalamanPemeriksaan extends JPanel {
         btnSimpan.addActionListener(e -> simpanRekamMedis());
         JButton btnSelesai = Tema.tombol("Selesaikan Layanan");
         btnSelesai.addActionListener(e -> selesaikanLayanan());
+        JButton btnKembali = Tema.tombolSekunder("Kembali ke Antrean");
+        btnKembali.addActionListener(e -> frame.bukaHalaman("antrean"));
         JPanel tombol = Tema.panelPolos(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        tombol.add(btnKembali);
         tombol.add(btnSimpan);
         tombol.add(btnSelesai);
         tombol.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -173,7 +181,7 @@ public class HalamanPemeriksaan extends JPanel {
     /** Mengisi semua tampilan dari data pasien dan rekam medis. */
     private void tampilkanData() {
         StringBuilder sb = new StringBuilder();
-        sb.append("Antrean ").append(pasien.getNomorAntrean())
+        sb.append("Antrean ").append(pasien.getKodeAntrean())
           .append("  |  Prioritas ").append(pasien.getPrioritas()).append("\n");
         sb.append("Hewan   : ").append(pasien.getHewan().getDetail()).append("\n");
         sb.append("Pemilik : ").append(pasien.getNamaOwner()).append("\n");

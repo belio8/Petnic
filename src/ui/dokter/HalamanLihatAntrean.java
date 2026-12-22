@@ -48,11 +48,11 @@ public class HalamanLihatAntrean extends JPanel {
         kartuTabel.add(Tema.gulirTabel(tabelAntrean), BorderLayout.CENTER);
         Tema.warnaiPrioritas(tabelAntrean, 1);       // dipasang lagi setelah tabel dirapikan
         // lebar kolom: No, Prioritas, Status, Hewan, Jenis, Pemilik, Tanggal Daftar
-        int[] lebar = {40, 85, 125, 70, 70, 115, 145};
+        int[] lebar = {65, 85, 125, 70, 70, 115, 145};
         for (int i = 0; i < lebar.length; i++) {
             tabelAntrean.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
-        tabelAntrean.getColumnModel().getColumn(0).setMaxWidth(45);    // kolom "No." tetap kecil
+            tabelAntrean.getColumnModel().getColumn(0).setMaxWidth(75);    // kolom "No." tetap kecil    
 
         txtDetail.setEditable(false);
         txtDetail.setLineWrap(true);
@@ -101,7 +101,7 @@ public class HalamanLihatAntrean extends JPanel {
             modelAntrean.setRowCount(0);
             for (Pemeriksaan p : daftarAntrean) {
                 modelAntrean.addRow(new Object[]{
-                        p.getNomorAntrean(),
+                        p.getKodeAntrean(),
                         p.getPrioritas().name(),
                         p.getStatus() == StatusKunjungan.DIPERIKSA ? "Sedang diperiksa" : "Menunggu",
                         p.getHewan().getNama(),

@@ -426,7 +426,7 @@ public class HalamanDaftarPemeriksaan extends JPanel {
         try {
             Pemeriksaan p = owner.daftarPemeriksaan(hewan, gejala, perawatan, berat, keluhan);
             Tema.info(this, "Pemeriksaan berhasil didaftarkan.\n\n"
-                    + "Nomor antrean : " + p.getNomorAntrean() + "\n"
+                    + "Nomor antrean : " + p.getKodeAntrean() + "\n"
                     + "Hewan         : " + hewan.getNama() + "\n"
                     + "Prioritas     : " + p.getPrioritas() + "\n\n"
                     + "Silakan menunggu sampai dipanggil dokter.");

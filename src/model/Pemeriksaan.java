@@ -71,6 +71,15 @@ public class Pemeriksaan {
     public void setHewan(Hewan hewan) { this.hewan = hewan; }
     public int getNomorAntrean() { return nomorAntrean; }
     public void setNomorAntrean(int nomorAntrean) { this.nomorAntrean = nomorAntrean; }
+    /** Kode antrean di klinik: D (Darurat), S (Sedang), R (Ringan/Biasa) + nomor urut. */
+    public String getKodeAntrean() {
+        String huruf;
+        if (prioritas == PrioritasAntrean.DARURAT) huruf = "D";
+        else if (prioritas == PrioritasAntrean.SEDANG) huruf = "S";
+        else huruf = "R";
+        return huruf + "-" + String.format("%02d", nomorAntrean);
+    }
+    
     public PrioritasAntrean getPrioritas() { return prioritas; }
     public void setPrioritas(PrioritasAntrean prioritas) { this.prioritas = prioritas; }
     public RekamMedis getRekamMedis() { return rekamMedis; }
