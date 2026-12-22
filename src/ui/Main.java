@@ -147,7 +147,6 @@ public class Main extends JFrame {
             tambahMenu("Riwayat Pemeriksaan", "riwayat");
         } else if (user instanceof Dokter) {
             tambahMenu("Antrean Pasien", "antrean");
-            tambahMenu("Pemeriksaan", "pemeriksaan");
         } else if (user instanceof Admin) {
             tambahMenu("Pantau Antrean", "pantau");
             tambahMenu("Data Owner", "owner");
