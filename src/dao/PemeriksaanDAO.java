@@ -4,7 +4,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +27,7 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
 
     // ---- potongan SQL yang dipakai bersama (juga oleh PembayaranDAO) ----
     static final String KOLOM =
-            "p.id_pemeriksaan, p.tanggal, p.keluhan_lain, p.berat_badan, p.status, "
+            "p.id_pemeriksaan, p.tanggal, p.keluhan_lain, p.berat_badan_terbaru, p.status, "
           + "p.nomor_antrean, p.prioritas, "
           + "h.id_hewan, h.id_user AS id_owner, h.nama AS nama_hewan, h.berat_badan AS berat_hewan, h.jenis, "
           + "COALESCE(c.ras_anjing, f.ras_kucing, e.jenis_habitat) AS info_khusus, "
@@ -51,25 +50,17 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
 
     @Override
     public boolean simpan(Pemeriksaan p) throws SQLException {
-        SQLException terakhir = null;
-        // Kalau dua owner mendaftar di detik yang sama, nomor antrean bisa kembar dan ditolak
-        // database (UNIQUE). Kalau itu terjadi, kita coba lagi sampai 3 kali.
-        for (int percobaan = 0; percobaan < 3; percobaan++) {
-            try (Connection con = DatabaseHelper.getConnection()) {
-                con.setAutoCommit(false);
-                try {
-                    simpanDalamTransaksi(con, p);
-                    con.commit();
-                    return true;
-                } catch (SQLException e) {
-                    con.rollback();
-                    throw e;
-                }
-            } catch (SQLIntegrityConstraintViolationException e) {
-                terakhir = e;
+        try (Connection con = DatabaseHelper.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                simpanDalamTransaksi(con, p);
+                con.commit();
+                return true;
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
             }
         }
-        throw terakhir;
     }
 
     private void simpanDalamTransaksi(Connection con, Pemeriksaan p) throws SQLException {
@@ -84,6 +75,13 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
         }
 
         // 2. nomor antrean = nomor terbesar hari ini + 1 (besok mulai dari 1 lagi)
+        // Kunci dulu supaya dua pendaftaran bersamaan tidak dapat nomor yang sama.
+        // Kunci lepas sendiri saat koneksi ditutup, yaitu setelah commit.
+        try (PreparedStatement ps = con.prepareStatement("SELECT GET_LOCK('petnic_antrean', 10)");
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            if (rs.getInt(1) != 1) throw new SQLException("Antrean sedang sibuk, coba daftar lagi.");
+        }
         int nomor;
         try (PreparedStatement ps = con.prepareStatement(
                 "SELECT COALESCE(MAX(nomor_antrean), 0) + 1 FROM pemeriksaan WHERE DATE(tanggal) = ?")) {
@@ -96,7 +94,7 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
 
         // 3. data pemeriksaan
         String sql = "INSERT INTO pemeriksaan "
-                   + "(id_hewan, tanggal, keluhan_lain, berat_badan, status, nomor_antrean, prioritas) "
+                   + "(id_hewan, tanggal, keluhan_lain, berat_badan_terbaru, status, nomor_antrean, prioritas) "
                    + "VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, h.getIdHewan());
@@ -116,7 +114,8 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
 
         // 4. gejala yang dicentang (satu baris per gejala)
         try (PreparedStatement ps = con.prepareStatement(
-                "INSERT INTO pemeriksaan_gejala (id_pemeriksaan, gejala) VALUES (?, ?)")) {
+                "INSERT INTO pemeriksaan_gejala (id_pemeriksaan, id_gejala) "
+              + "VALUES (?, (SELECT id_gejala FROM gejala WHERE nama_gejala = ?))")) {
             for (Gejala g : p.getGejala()) {
                 ps.setInt(1, p.getIdPemeriksaan());
                 ps.setString(2, g.name());
@@ -178,7 +177,7 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
         p.setIdPemeriksaan(rs.getInt("id_pemeriksaan"));
         p.setTanggal(rs.getTimestamp("tanggal"));
         p.setKeluhanLain(rs.getString("keluhan_lain"));
-        p.setBeratBadanTerbaru(rs.getDouble("berat_badan"));
+        p.setBeratBadanTerbaru(rs.getDouble("berat_badan_terbaru"));
         p.ubahStatus(StatusKunjungan.valueOf(rs.getString("status")));
         p.setNomorAntrean(rs.getInt("nomor_antrean"));     // NULL dibaca sebagai 0
         String prioritas = rs.getString("prioritas");
@@ -197,7 +196,8 @@ public class PemeriksaanDAO implements CrudDAO<Pemeriksaan> {
         List<Perawatan> perawatan = new ArrayList<>();
         try (Connection con = DatabaseHelper.getConnection()) {
             try (PreparedStatement ps = con.prepareStatement(
-                    "SELECT gejala FROM pemeriksaan_gejala WHERE id_pemeriksaan = ?")) {
+                    "SELECT g.nama_gejala FROM pemeriksaan_gejala pg "
+                  + "JOIN gejala g ON g.id_gejala = pg.id_gejala WHERE pg.id_pemeriksaan = ?")) {
                 ps.setInt(1, p.getIdPemeriksaan());
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) gejala.add(Gejala.valueOf(rs.getString(1)));

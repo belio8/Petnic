@@ -2,8 +2,12 @@ package ui.dokter;
 
 import java.awt.*;
 import java.sql.SQLException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.util.Date;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
@@ -23,6 +27,7 @@ import ui.Tema;
 public class HalamanLihatAntrean extends JPanel {
     private final Main frame;
     private final Dokter dokter;
+    private final JLabel lblJam = new JLabel(" ", SwingConstants.RIGHT);
     private final HalamanPemeriksaan halamanPemeriksaan;      // tujuan setelah pasien dipanggil
     private final PemeriksaanDAO pemeriksaanDAO = new PemeriksaanDAO();
 
@@ -83,6 +88,8 @@ public class HalamanLihatAntrean extends JPanel {
         isi.add(tombol, BorderLayout.SOUTH);
 
         setLayout(new BorderLayout());
+        lblJam.setBorder(BorderFactory.createEmptyBorder(10, 24, 0, 24));
+        add(lblJam, BorderLayout.NORTH);
         add(Tema.halaman("Antrean Pasien", "Pasien darurat otomatis berada paling atas.", isi),
                 BorderLayout.CENTER);
 
@@ -92,6 +99,27 @@ public class HalamanLihatAntrean extends JPanel {
 
         lihatAntrean();
         Tema.saatDitampilkan(this, this::lihatAntrean);
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        new Thread(() -> {
+            SimpleDateFormat hari = new SimpleDateFormat("EEEE", new Locale("id", "ID"));
+            SimpleDateFormat waktu = new SimpleDateFormat("dd MMM yyyy HH:mm:ss 'WITA'", Locale.ENGLISH);
+            hari.setTimeZone(TimeZone.getTimeZone("Asia/Makassar"));
+            waktu.setTimeZone(TimeZone.getTimeZone("Asia/Makassar"));
+            while (isDisplayable()) {
+                Date sekarang = new Date();
+                String jam = hari.format(sekarang) + ", " + waktu.format(sekarang);
+                SwingUtilities.invokeLater(() -> lblJam.setText(jam));
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }).start();
     }
 
     /** Memuat antrean dari database ke tabel. */
