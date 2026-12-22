@@ -6,6 +6,9 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+
 import javax.swing.*;
 
 import dao.HewanDAO;
@@ -43,7 +46,6 @@ public class HalamanDaftarPemeriksaan extends JPanel {
     private final JTextField txtNamaBaru = new JTextField(18);
     private final JComboBox<String> cbJenis =
             new JComboBox<>(new String[]{"Anjing", "Kucing", "Hewan eksotis"});
-    private final JLabel lblInfoKhusus = new JLabel("Ras anjing");
     private final JTextField txtInfoKhusus = new JTextField(18);
     private final JTextField txtBerat = new JTextField(8);
 
@@ -102,8 +104,13 @@ public class HalamanDaftarPemeriksaan extends JPanel {
     public void addNotify() {
         super.addNotify();
         new Thread(() -> {
+            SimpleDateFormat hari = new SimpleDateFormat("EEEE", new Locale("id", "ID"));
+            SimpleDateFormat waktu = new SimpleDateFormat("dd MMM yyyy HH:mm:ss 'WITA'", Locale.ENGLISH);
+            hari.setTimeZone(TimeZone.getTimeZone("Asia/Makassar"));
+            waktu.setTimeZone(TimeZone.getTimeZone("Asia/Makassar"));
             while (isDisplayable()) {
-                String jam = new SimpleDateFormat("HH:mm:ss").format(new Date());
+                Date sekarang = new Date();
+                String jam = hari.format(sekarang) + ", " + waktu.format(sekarang);
                 SwingUtilities.invokeLater(() -> lblJam.setText(jam));
                 try {
                     Thread.sleep(1000);

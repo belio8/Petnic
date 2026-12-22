@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Database  : klinik_hewan
 -- Sumber    : ERD-FINAL (notasi Chen) - Sistem Informasi Klinik Hewan
--- DBMS      : MySQL 8.0+ (InnoDB, utf8mb4)
+-- DBMS      : MariaDB 10.4+ (XAMPP) / MySQL 8.0+ (InnoDB, utf8mb4)
 -- Catatan   : Nama kolom FK mengikuti ERD (mis. hewan.id_user = pemilik,
 --             rekam_medis.id_user = dokter). Antrean digabung ke tabel
 --             pemeriksaan (nomor_antrean, prioritas) sesuai ERD final.
@@ -90,7 +90,7 @@ CREATE TABLE exotic_pet (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- 3. KATALOG OBAT DAN PERAWATAN
+-- 3. KATALOG OBAT, PERAWATAN, DAN GEJALA
 -- ---------------------------------------------------------------------
 CREATE TABLE obat (
   id_obat    INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -108,6 +108,19 @@ CREATE TABLE perawatan (
   CONSTRAINT ck_perawatan_harga CHECK (harga >= 0)
 ) ENGINE=InnoDB;
 
+CREATE TABLE gejala (
+  id_gejala    INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nama_gejala  VARCHAR(50)  NOT NULL,
+  PRIMARY KEY (id_gejala),
+  UNIQUE KEY uq_gejala_nama (nama_gejala)
+) ENGINE=InnoDB;
+
+-- WAJIB ada (bukan data contoh): nama harus sama dengan enum Gejala di Java
+INSERT INTO gejala (nama_gejala) VALUES
+  ('SESAK_NAPAS'), ('BERDARAH_BANYAK'), ('KEJANG'),
+  ('TIDAK_MAU_MAKAN'), ('MUNTAH_DIARE'),
+  ('VAKSINASI'), ('KONTROL_RUTIN');
+
 -- ---------------------------------------------------------------------
 -- 4. PEMERIKSAAN (antrean digabung: nomor_antrean + prioritas)
 -- ---------------------------------------------------------------------
@@ -116,31 +129,31 @@ CREATE TABLE pemeriksaan (
   id_hewan        INT UNSIGNED NOT NULL,
   tanggal         DATETIME NOT NULL COMMENT 'waktu mendaftar',
   keluhan_lain    TEXT NULL,
-  berat_badan     DECIMAL(6,2) NOT NULL COMMENT 'berat saat datang (kg)',
+  berat_badan_terbaru DECIMAL(6,2) NOT NULL COMMENT 'berat saat datang (kg)',
   status          ENUM('TERDAFTAR','MENUNGGU','DIPERIKSA','SELESAI')
                   NOT NULL DEFAULT 'TERDAFTAR',
   nomor_antrean   INT UNSIGNED NULL COMMENT 'terisi saat check-in, reset harian',
   prioritas       ENUM('DARURAT','SEDANG','BIASA') NULL
                   COMMENT 'ditentukan otomatis dari gejala',
   PRIMARY KEY (id_pemeriksaan),
-  -- nomor antrean unik per hari (functional index, butuh MySQL 8.0.13+)
-  UNIQUE KEY uq_antrean_harian ((DATE(tanggal)), nomor_antrean),
+  -- nomor antrean harian dijaga aplikasi (GET_LOCK di PemeriksaanDAO)
   KEY idx_pemeriksaan_hewan (id_hewan),
   KEY idx_pemeriksaan_status (status, prioritas, nomor_antrean),
   CONSTRAINT fk_pemeriksaan_hewan FOREIGN KEY (id_hewan)
     REFERENCES hewan (id_hewan) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT ck_pemeriksaan_berat CHECK (berat_badan > 0)
+  CONSTRAINT ck_pemeriksaan_berat CHECK (berat_badan_terbaru > 0)
 ) ENGINE=InnoDB;
 
--- Atribut berganda "gejala"
+-- Relasi M:N "Mengalami" (pemeriksaan - gejala)
 CREATE TABLE pemeriksaan_gejala (
   id_pemeriksaan  INT UNSIGNED NOT NULL,
-  gejala          ENUM('SESAK_NAPAS','BERDARAH_BANYAK','KEJANG',
-                       'TIDAK_MAU_MAKAN','MUNTAH_DIARE',
-                       'VAKSINASI','KONTROL_RUTIN') NOT NULL,
-  PRIMARY KEY (id_pemeriksaan, gejala),
+  id_gejala       INT UNSIGNED NOT NULL,
+  PRIMARY KEY (id_pemeriksaan, id_gejala),
+  KEY idx_pg_gejala (id_gejala),
   CONSTRAINT fk_gejala_pemeriksaan FOREIGN KEY (id_pemeriksaan)
-    REFERENCES pemeriksaan (id_pemeriksaan) ON DELETE CASCADE ON UPDATE CASCADE
+    REFERENCES pemeriksaan (id_pemeriksaan) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_pg_gejala FOREIGN KEY (id_gejala)
+    REFERENCES gejala (id_gejala) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 -- Relasi M:N "Memilih" (pemeriksaan - perawatan)
@@ -206,51 +219,7 @@ CREATE TABLE pembayaran (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- 7. VIEW BANTU
--- ---------------------------------------------------------------------
--- Daftar antrean untuk dokter/admin: DARURAT -> SEDANG -> BIASA -> nomor
-CREATE OR REPLACE VIEW v_antrean AS
-SELECT p.id_pemeriksaan, p.tanggal, p.nomor_antrean, p.prioritas, p.status,
-       h.id_hewan, h.nama AS nama_hewan, h.jenis,
-       u.nama AS nama_owner, p.keluhan_lain
-FROM pemeriksaan p
-JOIN hewan h  ON h.id_hewan = p.id_hewan
-JOIN users u  ON u.id_user  = h.id_user
-WHERE p.status = 'MENUNGGU'
-ORDER BY DATE(p.tanggal),
-         FIELD(p.prioritas,'DARURAT','SEDANG','BIASA'),
-         p.nomor_antrean;
-
--- Total biaya per pemeriksaan = jumlah (harga obat x jumlah) + jumlah harga perawatan
-CREATE OR REPLACE VIEW v_total_biaya AS
-SELECT p.id_pemeriksaan,
-       COALESCE(o.biaya_obat, 0)      AS biaya_obat,
-       COALESCE(r.biaya_perawatan, 0) AS biaya_perawatan,
-       COALESCE(o.biaya_obat, 0) + COALESCE(r.biaya_perawatan, 0) AS total_biaya
-FROM pemeriksaan p
-LEFT JOIN (
-  SELECT rm.id_pemeriksaan, SUM(ob.harga * ro.jumlah) AS biaya_obat
-  FROM rekam_medis rm
-  JOIN resep_obat ro ON ro.id_rekam_medis = rm.id_rekam_medis
-  JOIN obat ob       ON ob.id_obat = ro.id_obat
-  GROUP BY rm.id_pemeriksaan
-) o ON o.id_pemeriksaan = p.id_pemeriksaan
-LEFT JOIN (
-  SELECT pp.id_pemeriksaan, SUM(pr.harga) AS biaya_perawatan
-  FROM pemeriksaan_perawatan pp
-  JOIN perawatan pr ON pr.id_perawatan = pp.id_perawatan
-  GROUP BY pp.id_pemeriksaan
-) r ON r.id_pemeriksaan = p.id_pemeriksaan;
-
--- Laporan pemasukan per tanggal
-CREATE OR REPLACE VIEW v_laporan_pemasukan AS
-SELECT tanggal_bayar, COUNT(*) AS jumlah_transaksi, SUM(total_biaya) AS total_pemasukan
-FROM pembayaran
-WHERE status_lunas = 1
-GROUP BY tanggal_bayar;
-
--- ---------------------------------------------------------------------
--- 8. DATA AWAL (contoh, hapus bila tidak diperlukan)
+-- 7. DATA AWAL (contoh, hapus bila tidak diperlukan)
 -- ---------------------------------------------------------------------
 -- Password di-hash SHA-256 (SHA2(...,256)), sama dengan PasswordUtil.hash()
 INSERT INTO users (username, password, nama, no_telepon, role) VALUES
